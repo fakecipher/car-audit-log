@@ -19,18 +19,47 @@
 <g id="i-find"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></g>
 <g id="i-go"><path d="M8 16 17 7M9 7h8v8"/></g>
 <g id="i-copy"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></g>
+<g id="i-clip"><path d="M8 17V6.500a4 4 0 0 1 8 0V20a2.600 2.600 0 0 1-5.200 0V8.500"/></g>
 <g id="i-x"><path d="M5 5l14 14M19 5 5 19"/></g>
 </defs></svg>
 
 <div id="notch"></div>
 <header class="head"><div class="wrap">
 <div class="bar"><h1>Car audit log</h1><p id="today"></p></div>
-<input id="plate" aria-label="License plate" placeholder="Plate" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done">
+<div class="rear">
+<svg class="car" viewBox="0 0 390 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="c-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59616d"/><stop offset=".16" stop-color="#3f4650"/><stop offset=".5" stop-color="#2b3038"/><stop offset="1" stop-color="#1c2026"/></linearGradient>
+<linearGradient id="c-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0d10"/><stop offset=".45" stop-color="#1b2027"/><stop offset=".5" stop-color="#2c333d"/><stop offset=".62" stop-color="#12161b"/><stop offset="1" stop-color="#0b0d10"/></linearGradient>
+<linearGradient id="c-lamp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e0e13"/><stop offset=".5" stop-color="#8f151b"/><stop offset="1" stop-color="#3a080c"/></linearGradient>
+<linearGradient id="c-well" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07080a"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
+<linearGradient id="c-bump" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c434d"/><stop offset=".35" stop-color="#262b32"/><stop offset="1" stop-color="#15171b"/></linearGradient>
+<radialGradient id="c-lite"><stop offset="0" stop-color="#fff6df" stop-opacity=".85"/><stop offset="1" stop-color="#fff6df" stop-opacity="0"/></radialGradient>
+<radialGradient id="c-glow"><stop offset="0" stop-color="#ff2b2b" stop-opacity=".42"/><stop offset="1" stop-color="#ff2b2b" stop-opacity="0"/></radialGradient>
+</defs>
+<path fill="url(#c-body)" d="M0 0h390v200H0z"/>
+<path fill="url(#c-glass)" d="M26 0h338l-22 17Q195 31 48 17z"/>
+<path fill="none" stroke="#07080a" stroke-width="2.500" d="M26 0l22 17Q195 31 342 17L364 0"/>
+<path fill="#fff" fill-opacity=".16" d="M0 33Q195 47 390 33v3Q195 52 0 36z"/>
+<path fill="#000" fill-opacity=".28" d="M0 36Q195 52 390 36v9Q195 62 0 45z"/>
+<path fill="#fff" fill-opacity=".05" d="M0 52Q195 68 390 52v20H0z"/>
+<g id="lamp"><path fill="#0c0d10" d="M-6 55Q60 60 104 66q6 1 4 7l-7 17q-2 5-8 5L-6 99z"/><path fill="url(#c-lamp)" d="M-6 58Q58 63 100 69q3 .500 2 4l-6 15q-1 4-6 4L-6 95z"/>
+<path fill="none" stroke="#ff4a42" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" d="M-4 66Q50 70 92 75l-5 11-91 2"/><path fill="none" stroke="#ffc9c0" stroke-width="1.200" stroke-linecap="round" stroke-linejoin="round" d="M-4 66Q50 70 92 75l-5 11-91 2"/><ellipse cx="34" cy="78" rx="96" ry="44" fill="url(#c-glow)"/></g>
+<use href="#lamp" transform="matrix(-1 0 0 1 390 0)"/>
+<path fill="none" stroke="#0b0d10" stroke-width="2" d="M70 96q3 44 14 74M320 96q-3 44-14 74"/><path fill="none" stroke="#fff" stroke-opacity=".1" d="M72 96q3 44 14 74M322 96q-3 44-14 74"/>
+<path fill="url(#c-well)" stroke="#0a0b0d" d="M102 70h186q7 0 6 7l-9 88q-1 8-9 8H114q-8 0-9-8l-9-88q-1-7 6-7z"/>
+<path fill="none" stroke="#fff" stroke-opacity=".13" d="M106 165q1 8 8 8h162q8 0 9-8"/>
+<path fill="#23282f" d="M140 70h110l-4 8H144z"/><circle cx="195" cy="74" r="2.600" fill="#050607" stroke="#4d5560" stroke-width=".8"/><path fill="#fff6df" d="M156 76h14v2h-14zM220 76h14v2h-14z"/>
+<path fill="url(#c-bump)" d="M0 172q84 9 195 9t195-9v28H0z"/><path fill="none" stroke="#07080a" stroke-width="2" d="M0 171q84 9 195 9t195-9"/><path fill="none" stroke="#fff" stroke-opacity=".16" d="M0 173.500q84 9 195 9t195-9"/>
+<path fill="#7a1217" d="M18 187l44 3v4l-44-2zM372 187l-44 3v4l44-2z"/>
+<ellipse cx="163" cy="86" rx="62" ry="26" fill="url(#c-lite)" opacity=".5"/><ellipse cx="227" cy="86" rx="62" ry="26" fill="url(#c-lite)" opacity=".5"/>
+</svg>
+<label class="plt"><i></i><i></i><i></i><i></i><input id="plate" aria-label="License plate" placeholder="PLATE" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+</div>
 <p id="hint" role="status"></p>
 <div class="sts" id="sts" role="group" aria-label="Status"></div>
-<textarea id="note" aria-label="Note" placeholder="Add a note" rows="1"></textarea>
+<div class="board"><svg class="clip" viewBox="0 0 120 34" aria-hidden="true"><defs><linearGradient id="m-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ec"/><stop offset=".45" stop-color="#9aa3ae"/><stop offset=".55" stop-color="#747d88"/><stop offset="1" stop-color="#b9c0c9"/></linearGradient></defs><path fill="url(#m-a)" stroke="#3b424c" stroke-width=".8" d="M44 2h32q5 0 6 5l2 8h24q6 0 6 6v7q0 4-4 4H10q-4 0-4-4v-7q0-6 6-6h24l2-8q1-5 6-5z"/><circle cx="60" cy="10" r="3.600" fill="#15171b" stroke="#5d6671" stroke-width=".8"/><path stroke="#fff" stroke-opacity=".55" d="M12 18h96"/><path stroke="#2b3038" stroke-opacity=".55" d="M10 28h100"/></svg><div class="paper"><textarea id="note" aria-label="Note" placeholder="Add a note" rows="2"></textarea><div class="pics" id="pics" hidden></div></div></div>
 <div class="when" id="when" hidden><input class="field" type="date" id="day" aria-label="Date"><input class="field" type="time" id="time" aria-label="Time"><button type="button" id="now">Now</button></div>
-<div class="pics" id="pics" hidden></div>
 <div class="acts">
 <button type="button" id="picb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Photo</button>
 <button type="button" id="timeb" aria-expanded="false" aria-controls="when"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-time"/></svg><span id="timel">Now</span></button>
@@ -64,10 +93,9 @@
 <h2 id="edh">Edit entry</h2>
 <label>Plate<input class="field" id="eplate" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
 <div class="sts" id="ests" role="group" aria-label="Status"></div>
-<label>Note<textarea id="enote" rows="2"></textarea></label>
+<div class="board"><svg class="clip" viewBox="0 0 120 34" aria-hidden="true"><defs><linearGradient id="m-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ec"/><stop offset=".45" stop-color="#9aa3ae"/><stop offset=".55" stop-color="#747d88"/><stop offset="1" stop-color="#b9c0c9"/></linearGradient></defs><path fill="url(#m-b)" stroke="#3b424c" stroke-width=".8" d="M44 2h32q5 0 6 5l2 8h24q6 0 6 6v7q0 4-4 4H10q-4 0-4-4v-7q0-6 6-6h24l2-8q1-5 6-5z"/><circle cx="60" cy="10" r="3.600" fill="#15171b" stroke="#5d6671" stroke-width=".8"/><path stroke="#fff" stroke-opacity=".55" d="M12 18h96"/><path stroke="#2b3038" stroke-opacity=".55" d="M10 28h100"/></svg><div class="paper"><textarea id="enote" aria-label="Note" placeholder="Add a note" rows="2"></textarea><div class="pics" id="epics"></div></div></div>
 <label>Car link for this plate<input class="field" id="elink" type="url" inputmode="url" placeholder="Paste the car's address" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <div class="two"><label>Date<input class="field" type="date" id="eday"></label><label>Time<input class="field" type="time" id="etime"></label></div>
-<div class="pics" id="epics"></div>
 <button type="button" class="alt" id="epicb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Add a photo</button>
 <p id="emsg" role="alert"></p>
 <button class="main">Save changes</button>
@@ -91,7 +119,7 @@
 <ol class="sm"><li>On the next screen, pick <b>Save to Files</b>.</li><li>Pick <b>On My iPhone</b>. If Save stays gray, make a folder there first.</li><li>Tap <b>Save</b>.</li></ol>
 <p class="sm">The phone may show other places too, like iCloud Drive. This app can't hide them or choose for you, so check that it says On My iPhone before you save.</p>
 <p class="sm"><b>It helps</b> if the app gets deleted from your home screen. <b>It doesn't help</b> if the phone is lost, broken or wiped, because the file is on that phone.</p>
-<div class="warn" role="note"><p><b>This file has no password.</b> It holds every plate, note and photo, and anyone who gets it can read it.</p></div>
+<div class="heads" role="note"><p><b>This file has no password.</b> It holds every plate, note and photo, and anyone who gets it can read it.</p></div>
 <button type="button" class="alt" id="bkr">Load backup</button>
 <p class="sm">App got deleted? Add it to your home screen again, then load your last backup file. It adds those cars to the ones already here.</p>
 <input type="file" id="bkf" accept=".json,.txt,application/json,text/plain" hidden>

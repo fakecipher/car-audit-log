@@ -87,9 +87,12 @@ const stDraw=(el,k)=>el.querySelectorAll('.st').forEach(b=>b.setAttribute('aria-
 
 /* add form */
 const saveDraft=()=>store.set('audit-draft',{...draft,up:0,perr:''});
-const thumbs=(el,o)=>{el.innerHTML=o.pics.map((id,i)=>`<div class="thumb">${picHTML(id)}<button type="button" data-rm="${i}" aria-label="Remove photo">${ic('x')}</button></div>`).join('')+(o.up?`<span class="pic">Adding ${o.up}</span>`:'')+(o.perr?`<p>${esc(o.perr)}</p>`:'');el.hidden=!o.pics.length&&!o.up&&!o.perr;hydrate(el)};
+const thumbs=(el,o)=>{el.innerHTML=o.pics.map((id,i)=>`<div class="thumb">${picHTML(id)}<svg class="pc" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clip"/></svg><button type="button" data-rm="${i}" aria-label="Remove photo">${ic('x')}</button></div>`).join('')+(o.up?`<span class="pic">Adding ${o.up}</span>`:'')+(o.perr?`<p>${esc(o.perr)}</p>`:'');el.hidden=!o.pics.length&&!o.up&&!o.perr;hydrate(el)};
 const wait=()=>$('save').classList.toggle('wait',!clean(draft.plate)||!draft.status.length);
-const form=()=>{if($('plate').value!==draft.plate)$('plate').value=draft.plate;if($('note').value!==draft.note)$('note').value=draft.note;
+// long plates shrink to fit the metal, long notes stretch the paper
+const fit=()=>{const e=$('plate');let s=46;e.style.fontSize=s+'px';while(s>16&&e.scrollWidth>e.clientWidth)e.style.fontSize=--s+'px'};
+const grow=e=>{e.style.height='auto';e.style.height=Math.min(240,Math.max(74,e.scrollHeight))+'px'};
+const form=()=>{if($('plate').value!==draft.plate)$('plate').value=draft.plate;if($('note').value!==draft.note)$('note').value=draft.note;fit();grow($('note'));
   stDraw($('sts'),draft.status);$('timeb').setAttribute('aria-expanded',draft.timeOpen);$('when').hidden=!draft.timeOpen;$('day').value=draft.day;$('time').value=draft.time;
   $('timel').textContent=draft.timeOpen&&draft.time?fmtT(draft.time):'Now';thumbs($('pics'),draft);wait();saveDraft()};
 const toast=(m,fn)=>{clearTimeout(toastT);undoFn=fn;$('tmsg').textContent=m;$('undo').hidden=!fn;$('toast').hidden=false;toastT=setTimeout(()=>$('toast').hidden=true,8000)};
@@ -103,9 +106,10 @@ const add=async()=>{const p=clean(draft.plate);if(saving)return;
   catch{scrollTo(0,0);return}finally{saving=false}
   draft=blank();form();document.activeElement?.blur();$('q').value='';filter='all';draw();
   toast(p+' saved',async()=>{if(!draft.plate&&!draft.pics.length&&!draft.up){draft=old;form()}await put(id,null);tidy(old.pics)})};
-$('plate').oninput=e=>{draft.plate=e.target.value.toUpperCase();saveDraft();wait();hint()};
+$('plate').oninput=e=>{draft.plate=e.target.value.toUpperCase();fit();saveDraft();wait();hint()};
 $('plate').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-$('note').oninput=e=>{draft.note=e.target.value;saveDraft()};
+$('note').oninput=e=>{draft.note=e.target.value;grow(e.target);saveDraft()};
+$('enote').oninput=e=>grow(e.target);
 $('sts').onclick=e=>{const b=e.target.closest('[data-s]');if(b){draft.status=flip(draft.status,b.dataset.s);form();hint()}};
 $('timeb').onclick=()=>{if(!draft.timeOpen){const n=new Date();draft.timeOpen=true;draft.day=dayOf(n);draft.time=timeOf(n);form()}};
 $('now').onclick=()=>{draft.timeOpen=false;draft.day=draft.time='';form()};
@@ -124,7 +128,7 @@ $('big').onclose=()=>{for(const[k,u]of urls)if(k.endsWith('full')){URL.revokeObj
 
 /* edit */
 const edDraw=()=>{stDraw($('ests'),ed.status);thumbs($('epics'),ed)};
-const openEd=x=>{ed=x;$('eplate').value=x.plate;$('enote').value=x.note||'';$('eday').value=x.day;$('etime').value=x.time||'';$('elink').value=carLink(clean(x.plate));$('emsg').textContent='';edDraw();if(!$('ed').open)$('ed').showModal()};
+const openEd=x=>{ed=x;$('eplate').value=x.plate;$('enote').value=x.note||'';$('eday').value=x.day;$('etime').value=x.time||'';$('elink').value=carLink(clean(x.plate));$('emsg').textContent='';edDraw();if(!$('ed').open)$('ed').showModal();grow($('enote'))};
 const editId=id=>{const x=all.get(id);if(x)openEd({...x,status:statusOf(x),pics:[...(x.pics||[])],from:x});return!!x};
 $('ests').onclick=e=>{const b=e.target.closest('[data-s]');if(b){ed.status=flip(ed.status,b.dataset.s);edDraw()}};
 $('ecancel').onclick=()=>$('ed').close();
@@ -244,7 +248,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView();
   if(fresh){filter=v.filter||'all';$('q').value=v.q||'';shownDays=v.shownDays||30;sel=Array.isArray(v.sel)?new Set(v.sel):null;viewY=v.y||null}
   form();draw();
   try{await load()}catch{say("This phone won't let the app save. Private browsing does that. Open it from the home screen icon.");return}
-  if(fresh&&v.ed?.from&&all.has(v.ed.id)&&v.f){openEd({...v.ed,from:all.get(v.ed.id),up:0,perr:''});$('enote').value=v.f.note;$('eplate').value=v.f.plate;$('eday').value=v.f.day;$('etime').value=v.f.time;$('elink').value=v.f.link}
+  if(fresh&&v.ed?.from&&all.has(v.ed.id)&&v.f){openEd({...v.ed,from:all.get(v.ed.id),up:0,perr:''});$('enote').value=v.f.note;$('eplate').value=v.f.plate;$('eday').value=v.f.day;$('etime').value=v.f.time;$('elink').value=v.f.link;grow($('enote'))}
   draw();sweep().catch(()=>{});
   navigator.serviceWorker?.register('sw.js').catch(()=>{});
 })();
