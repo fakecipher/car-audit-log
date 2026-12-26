@@ -90,7 +90,8 @@ const saveDraft=()=>store.set('audit-draft',{...draft,up:0,perr:''});
 const thumbs=(el,o)=>{el.innerHTML=o.pics.map((id,i)=>`<div class="thumb">${picHTML(id)}<svg class="pc" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clip"/></svg><button type="button" data-rm="${i}" aria-label="Remove photo">${ic('x')}</button></div>`).join('')+(o.up?`<span class="pic">Adding ${o.up}</span>`:'')+(o.perr?`<p>${esc(o.perr)}</p>`:'');el.hidden=!o.pics.length&&!o.up&&!o.perr;hydrate(el)};
 const wait=()=>$('save').classList.toggle('wait',!clean(draft.plate)||!draft.status.length);
 // long plates shrink to fit the metal, long notes stretch the paper
-const fit=()=>{const e=$('plate');let s=46;e.style.fontSize=s+'px';while(s>16&&e.scrollWidth>e.clientWidth)e.style.fontSize=--s+'px'};
+const fit=()=>{const e=$('plate');e.style.fontSize='';let s=parseFloat(getComputedStyle(e).fontSize);while(s>16&&e.scrollWidth>e.clientWidth)e.style.fontSize=--s+'px'};
+document.fonts?.ready.then(fit);addEventListener('resize',()=>fit());
 const grow=e=>{e.style.height='auto';e.style.height=Math.min(240,Math.max(74,e.scrollHeight))+'px'};
 const form=()=>{if($('plate').value!==draft.plate)$('plate').value=draft.plate;if($('note').value!==draft.note)$('note').value=draft.note;fit();grow($('note'));
   stDraw($('sts'),draft.status);$('timeb').setAttribute('aria-expanded',draft.timeOpen);$('when').hidden=!draft.timeOpen;$('day').value=draft.day;$('time').value=draft.time;
