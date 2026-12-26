@@ -88,12 +88,16 @@
 <h3>Backup</h3>
 <button type="button" class="main" id="bks" disabled>Save backup</button>
 <p class="sm" id="bksz"></p>
-<p class="sm">On the next screen, pick <b>Save to Files</b>, choose a folder, then tap <b>Save</b>.</p>
-<div class="warn" role="note"><p><b>This file has no password.</b> It holds every plate, note and photo, and anyone who gets it can read it.</p><p>If you pick iCloud Drive, a copy leaves this phone and goes to your own Apple account.</p></div>
+<ol class="sm"><li>On the next screen, pick <b>Save to Files</b>.</li><li>Pick <b>On My iPhone</b>. If Save stays gray, make a folder there first.</li><li>Tap <b>Save</b>.</li></ol>
+<p class="sm">The phone may show other places too, like iCloud Drive. This app can't hide them or choose for you, so check that it says On My iPhone before you save.</p>
+<p class="sm"><b>It helps</b> if the app gets deleted from your home screen. <b>It doesn't help</b> if the phone is lost, broken or wiped, because the file is on that phone.</p>
+<div class="warn" role="note"><p><b>This file has no password.</b> It holds every plate, note and photo, and anyone who gets it can read it.</p></div>
 <button type="button" class="alt" id="bkr">Load backup</button>
-<p class="sm">New phone, or the app got deleted? Load your last backup file. It adds those cars to the ones already here.</p>
+<p class="sm">App got deleted? Add it to your home screen again, then load your last backup file. It adds those cars to the ones already here.</p>
 <input type="file" id="bkf" accept=".json,.txt,application/json,text/plain" hidden>
 <p id="bkmsg" role="status"></p>
+<h3>Is it really only on this phone?</h3>
+<p class="sm">This app sends your log nowhere. But if <b>iCloud Backup</b> is on, expect Apple's own backup of the phone to take this log and your backup file along. To check, open the iPhone's <b>Settings</b>, tap your name, then <b>iCloud</b>, then <b>iCloud Backup</b>. That switch covers everything on the phone, not only this app.</p>
 <h3>Look up a car</h3>
 <label>Work page where you search a plate<input class="field" id="lk" type="url" inputmode="url" placeholder="Paste its address" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <p class="sm">Tapping a plate then copies it and opens that page.</p>

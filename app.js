@@ -73,7 +73,7 @@ const draw=()=>{const list=rows(),q=clean($('q').value),td=dayOf(new Date());
     return`<section><div class="day"><h2>${esc(fmtD(d))}</h2><p>${r.length} ${r.length===1?'car':'cars'}</p>${sel?'':`<button type="button" data-copy="${esc(d)}">Pick and copy</button>`}</div>${r.map(rowHTML).join('')}</section>`}).join('')
     :`<p class="empty">${!ready?'Opening your log':q?'No car with '+esc(q)+' in the plate.':'No cars yet. Type a plate above, pick a status, then tap Save.'}</p>`;
   hydrate($('list'));hydrate($('pics'));
-  $('where').textContent='Saved only on this phone. Last backup: '+(kv.backup?fmtD(dayOf(new Date(kv.backup))).toLowerCase().replace(/^\w{3},.*/,()=>longD(dayOf(new Date(kv.backup)))):'never')+'.';
+  $('where').textContent='This app keeps your log on this phone. Last backup: '+(kv.backup?fmtD(dayOf(new Date(kv.backup))).toLowerCase().replace(/^\w{3},.*/,()=>longD(dayOf(new Date(kv.backup)))):'never')+'.';
   // a week of cars that no backup holds
   const news=list.filter(e=>(e.updated||0)>kv.backup),since=news.length?Math.max(kv.backup||0,kv.backup?0:Math.min(...news.map(e=>e.created||e.updated))):0,late=since&&Date.now()-since>6048e5;
   $('nudge').hidden=!ready||sel||!late||store.get('audit-later',0)>Date.now();if(late)$('nudget').textContent=kv.backup?`Last backup was ${Math.floor((Date.now()-kv.backup)/864e5)} days ago.`:'You have no backup yet.';
@@ -198,7 +198,7 @@ const makeBackup=async()=>{bkFile=null;$('bks').disabled=true;$('bksz').textCont
     bkFile=!canSend(f)&&canSend(t)?t:f;const n=need.size-miss;$('bks').disabled=!all.size;
     $('bksz').textContent=all.size?`${all.size} ${all.size===1?'car':'cars'} and ${n} ${n===1?'photo':'photos'}, ${Math.max(.1,bkFile.size/1048576).toFixed(1)} MB.${miss?` ${miss} photos are missing.`:''}`:'Nothing to back up yet.'}
   catch{$('bksz').textContent="Couldn't make the backup. Close the app, open it and try again."}};
-$('bks').onclick=()=>{if(!bkFile)return;const done=()=>{setKv('backup',Date.now()).then(draw,()=>{});bkSay('Done. Open the Files app and check that the backup is there.')};
+$('bks').onclick=()=>{if(!bkFile)return;const done=()=>{setKv('backup',Date.now()).then(draw,()=>{});bkSay('Done. Open the Files app and check that the backup is under On My iPhone.')};
   if(canSend(bkFile))return navigator.share({files:[bkFile]}).then(done,e=>bkSay(e?.name==='AbortError'?'Not saved yet.':"Couldn't open the share screen. Try again."));
   const a=document.createElement('a');a.href=URL.createObjectURL(bkFile);a.download=bkFile.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);done()};
 $('bkr').onclick=()=>{$('bkf').value='';$('bkf').click()};
