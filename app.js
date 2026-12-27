@@ -146,8 +146,8 @@ $('edel').onclick=async()=>{const o=ed.from;try{await put(o.id,null)}catch{retur
 
 /* pick and copy */
 const picked=(list=rows())=>sel?list.filter(e=>sel.has(e.id)).reverse():[];
-const bar=list=>{$('sbar').hidden=!sel;if(!sel)return;const p=picked(list),n=p.reduce((a,e)=>a+(e.pics||[]).length,0);
-  $('scount').textContent=p.length?`${p.length} picked`:'Tap cars to pick';$('sct').disabled=!p.length;$('scp').disabled=!n;$('scr').disabled=!p.length;$('scp').textContent=n?`Photos (${n})`:'No photos'};
+const bar=list=>{$('sbar').hidden=!sel;if(!sel)return;const p=picked(list);
+  $('scount').textContent=p.length?`${p.length} picked`:'Tap cars to pick';$('sct').disabled=$('scr').disabled=!p.length};
 const textOf=list=>{const days=[...new Set(list.map(e=>e.day))],gap=list.some(e=>e.note)?'\n\n':'\n';
   return days.map(d=>`Car audits, ${longD(d)}\n\n`+list.filter(e=>e.day===d).map(e=>`${e.plate}  ${stOf(e).map(s=>s[1]+' '+s[2]).join('  ')}${e.note?'\n'+e.note:''}`).join(gap)).join('\n\n')};
 const mark=list=>put(list.filter(e=>all.has(e.id)).map(e=>[e.id,{...all.get(e.id),copied:Date.now()}])).catch(()=>{});
@@ -155,35 +155,14 @@ const pickDay=d=>{const r=hits(rows()).filter(e=>e.day===d),fresh=r.filter(e=>!e
 $('list').onchange=e=>{const i=e.target.dataset.sel;if(i&&sel){e.target.checked?sel.add(i):sel.delete(i);bar(rows())}};
 $('sall').onclick=()=>{const h=hits(rows()),d=[...new Set(picked().map(e=>e.day))],one=d.length?d:[h[0]?.day];h.filter(e=>one.includes(e.day)).forEach(e=>sel.add(e.id));draw()};
 $('snone').onclick=()=>{sel.clear();draw()};$('sx').onclick=()=>{sel=null;draw()};
-$('sct').onclick=()=>{const p=picked(),t=textOf(p),n=p.some(e=>e.pics?.length);
+$('sct').onclick=()=>{const p=picked(),t=textOf(p);
   const no=()=>{shOpen('Text','Press and hold the text to copy it.');$('shtext').value=t;$('shtext').hidden=false};
-  try{navigator.clipboard.writeText(t).then(()=>{if(!n)sel=null;mark(p);toast(n?'Text copied. Photos are next.':'Text copied')},no)}catch{no()}};
+  try{navigator.clipboard.writeText(t).then(()=>{sel=null;mark(p);toast('Text copied')},no)}catch{no()}};
 
-// every picked photo on one picture, under its plate and statuses
-let sheet=null, shUrl='', shRun=0;const shUrls=[];
-const shOpen=(h,m)=>{$('shh').textContent=h;$('shm').textContent=m;$('shi').hidden=$('shl').hidden=$('shb').hidden=$('shtext').hidden=true;$('shl').replaceChildren();shUrls.splice(0).forEach(u=>URL.revokeObjectURL(u));if(!$('sh').open)$('sh').showModal()};
+let sheet=null, shRun=0;const shUrls=[];
+const shOpen=(h,m)=>{$('shh').textContent=h;$('shm').textContent=m;$('shl').hidden=$('shb').hidden=$('shtext').hidden=true;$('shl').replaceChildren();shUrls.splice(0).forEach(u=>URL.revokeObjectURL(u));if(!$('sh').open)$('sh').showModal()};
 const loadPic=async id=>{const p=await read('pics',id);return createImageBitmap(new Blob([p.full],{type:p.type}))};
-const makeSheet=async list=>{const cars=[];let miss=0;
-  for(const e of list){const im=[];for(const id of(e.pics||[]).filter(okId))try{im.push(await loadPic(id))}catch{miss++}if(im.length)cars.push({e,im})}
-  if(!cars.length)throw 0;
-  const F='-apple-system,system-ui,sans-serif';
-  const lay=W=>{const P=W*.03,G=W*.014,HD=W*.115;let y=P;const boxes=[];for(const c of cars){const top=y;y+=HD;const im=c.im;
-      for(let i=0;i<im.length;){const row=i===0&&im.length%2?[im[i]]:im.slice(i,i+2),r=row.map(b=>b.width/b.height);let h=(W-2*P-G*(row.length-1))/r.reduce((a,b)=>a+b,0),x=P;h=Math.min(h,W*1.1);
-        const tw=r.reduce((a,b)=>a+b*h,0)+G*(row.length-1);x=(W-tw)/2;row.forEach((b,j)=>{boxes.push([b,x,y,r[j]*h,h]);x+=r[j]*h+G});y+=h+G;i+=row.length}
-      c.top=top;y+=P*.6}return{H:Math.round(y),boxes,P,HD}};
-  let W=1400,l=lay(W);const max=12e6;if(W*l.H>max){W=Math.floor(W*Math.sqrt(max/(W*l.H)));l=lay(W)}
-  const c=document.createElement('canvas');c.width=W;c.height=l.H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,l.H);x.textBaseline='middle';
-  for(const k of cars){const m=k.top+l.HD*.46;x.fillStyle='#141619';x.font=`600 ${W*.044}px ui-monospace,Menlo,monospace`;x.fillText(k.e.plate,l.P,m);const w=x.measureText(k.e.plate).width+W*.03;
-    const s=stOf(k.e).map(s=>s[1]+' '+s[2]).join('   ');let f=W*.03;x.font=`500 ${f}px ${F}`;const sw=x.measureText(s).width,room=W-l.P*2-w;if(sw>room)x.font=`500 ${f*room/sw}px ${F}`;x.fillStyle='#454b54';x.fillText(s,l.P+w,m)}
-  for(const[b,X,Y,w,h]of l.boxes)x.drawImage(b,X,Y,w,h);
-  const blob=t=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(),t,.88));
-  return{png:await blob('image/png'),jpg:await blob('image/jpeg'),miss}};
 const canSend=f=>{try{return!!navigator.canShare?.({files:Array.isArray(f)?f:[f]})}catch{return false}};
-$('scp').onclick=async()=>{const p=picked().filter(e=>e.pics?.length),run=++shRun;sheet=null;shOpen('Photos','Putting the photos together');
-  try{const s=await makeSheet(p);if(run!==shRun||!$('sh').open)return;const file=new File([s.jpg],`car-audits-${p[0].day}.jpg`,{type:'image/jpeg'});sheet={files:[file],png:[s.png],at:0,what:'Photos',list:p};$('shc').textContent='Copy photos';URL.revokeObjectURL(shUrl);$('shi').src=shUrl=URL.createObjectURL(s.jpg);
-    $('shi').hidden=$('shb').hidden=false;const can=canSend([file]);$('shs').hidden=!can;$('shb').style.gridTemplateColumns=can?'':'1fr';
-    $('shm').textContent=(s.miss?`${s.miss} couldn't be loaded. `:'')+'All in one picture. You can also press and hold it to copy.'}
-  catch{if(run===shRun)$('shm').textContent="Couldn't put the photos together. Open each one from the log and press and hold it to copy."}};
 // the whole pick on a picture: day, plate, statuses, note, that car's photos. Text never shrinks: a long pick goes on to another picture
 const RW=1200, RH=10000, SANS='-apple-system,system-ui,sans-serif', MONO='ui-monospace,Menlo,monospace';
 const wrap=(x,t,w)=>{const out=[];for(const line of t.split(/\r?\n/)){let cur='';
@@ -217,15 +196,15 @@ const makeReport=async list=>{const P=44,IN=RW-2*P,G=16,m=document.createElement
 const copyName=()=>{const n=sheet.png.length;$('shc').textContent=n>1?`Copy ${sheet.at+1} of ${n}`:'Copy picture'};
 $('scr').onclick=async()=>{const p=picked(),run=++shRun;sheet=null;shOpen('Full report','Putting the report together');
   try{const{out,miss}=await makeReport(p);if(run!==shRun||!$('sh').open)return;const n=out.length;
-    sheet={files:out.map((o,i)=>new File([o.jpg],`car-audit-report-${p[0].day}${n>1?'-'+(i+1):''}.jpg`,{type:'image/jpeg'})),png:out.map(o=>o.png),at:0,what:'Report',list:p};copyName();
+    sheet={files:out.map((o,i)=>new File([o.jpg],`car-audit-report-${p[0].day}${n>1?'-'+(i+1):''}.jpg`,{type:'image/jpeg'})),png:out.map(o=>o.png),at:0,list:p};copyName();
     out.forEach((o,i)=>{const im=new Image(),u=URL.createObjectURL(o.jpg);shUrls.push(u);im.src=u;im.alt=n>1?`Report, picture ${i+1} of ${n}`:'Report with every picked car';$('shl').append(im)});$('shl').scrollTop=0;
     $('shl').hidden=$('shb').hidden=false;const can=canSend(sheet.files);$('shs').hidden=!can;$('shb').style.gridTemplateColumns=can?'':'1fr';
     $('shm').textContent=(miss?`${miss} ${miss===1?'photo':'photos'} couldn't be loaded. `:'')+(n>1?`${p.length} cars in ${n} pictures, so the text stays easy to read.${can?' Share sends them all together.':''}`:`${p.length===1?'1 car':'All '+p.length+' cars'} in one picture. You can also press and hold it to copy.`)}
   catch{if(run===shRun)$('shm').textContent="Couldn't put the report together. Try fewer cars, or use Copy text."}};
 $('shc').onclick=()=>{const s=sheet,no=()=>$('shm').textContent="This phone didn't allow copying. Press and hold the picture instead.";
   try{navigator.clipboard.write([new ClipboardItem({'image/png':s.png[s.at]})]).then(()=>{if(s!==sheet)return;const n=s.png.length,k=s.at+1;if(k<n){s.at=k;copyName();$('shm').textContent=`Picture ${k} of ${n} copied. Paste it, then come back for the next one.`;$('shl').children[k]?.scrollIntoView({block:'nearest'});return}
-    mark(s.list);if(n>1){s.at=0;copyName()}$('shm').textContent=n>1?`Picture ${n} of ${n} copied. That was the last one.`:s.what==='Photos'?'Photos copied. Paste them into your message.':'Report copied. Paste it into your message.'},no)}catch{no()}};
-$('shs').onclick=()=>{const s=sheet;navigator.share({files:s.files}).then(()=>{mark(s.list);$('shm').textContent=s.what==='Photos'?'Photos shared.':'Report shared.'},e=>{$('shm').textContent=e?.name==='AbortError'?'Not shared.':"Couldn't share from here. Press and hold the picture instead."})};
+    mark(s.list);if(n>1){s.at=0;copyName()}$('shm').textContent=n>1?`Picture ${n} of ${n} copied. That was the last one.`:'Report copied. Paste it into your message.'},no)}catch{no()}};
+$('shs').onclick=()=>{const s=sheet;navigator.share({files:s.files}).then(()=>{mark(s.list);$('shm').textContent='Report shared.'},e=>{$('shm').textContent=e?.name==='AbortError'?'Not shared.':"Couldn't share from here. Press and hold the picture instead."})};
 $('shx').onclick=()=>$('sh').close();$('sh').onclose=()=>{shRun++};
 
 /* backup: one JSON record per line, photos as base64 */
