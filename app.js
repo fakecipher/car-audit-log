@@ -61,18 +61,21 @@ const goTo=p=>{const u=carLink(p),s=kv.links.search;if(u)return[u,false];if(!web
 const tagHTML=e=>{const p=clean(e.plate),g=!sel&&p&&goTo(p);if(!g)return`<span class="tag">${esc(e.plate)}</span>`;
   return`<a class="tag${g[1]?' cp':''}" target="_blank" rel="noopener noreferrer" href="${esc(g[0])}"${g[1]?` data-cp="${esc(p)}"`:''} aria-label="${esc(e.plate)}, ${g[1]?'copy the plate and open the search page':'open the car'}">${esc(e.plate)}${ic(g[1]?'copy':'go')}</a>`};
 const rowHTML=e=>{const t=sel?'label':'div';return`<${t} class="row${sel?' sel':''}">${sel?`<input type="checkbox" data-sel="${esc(e.id)}"${sel.has(e.id)?' checked':''} aria-label="Pick ${esc(e.plate)}">`:''}<div class="id">${tagHTML(e)}<time>${fmtT(e.time)}${e.copied?', copied':''}</time>${!sel&&kv.links.search&&!carLink(clean(e.plate))?`<button type="button" class="add" data-link="${esc(e.id)}">Add link</button>`:''}</div>${sel?'':`<button type="button" class="edit" data-edit="${esc(e.id)}" aria-label="Edit ${esc(e.plate)}">${ic('edit')}</button>`}<div class="chips">${stOf(e).map(s=>`<span class="chip ${s[3]}">${s[1]} ${s[2]}</span>`).join('')}</div>${e.note?`<p class="note">${esc(e.note)}</p>`:''}${e.pics?.length?`<div class="pics">${e.pics.map(p=>picHTML(p,sel)).join('')}</div>`:''}</${t}>`};
-let segNow='', viewY=null;
-const hits=list=>{const q=clean($('q').value);return list.filter(e=>(!q||clean(e.plate).includes(q))&&(!filter.length||statusOf(e).some(k=>filter.includes(k))))};
+let segNow='', dsegNow='', dayF='', viewY=null;
+const hits=list=>{const q=clean($('q').value);return list.filter(e=>(!q||clean(e.plate).includes(q))&&(!filter.length||statusOf(e).some(k=>filter.includes(k)))&&(!dayF||e.day===dayF))};
 const draw=()=>{const list=rows(),q=clean($('q').value),td=dayOf(new Date());
   const used=ST.filter(s=>list.some(e=>statusOf(e).includes(s[0])));if(ready)filter=filter.filter(f=>used.some(s=>s[0]===f));
   const seg=used.length?[['all','','All'],...used].map(s=>`<button type="button" data-f="${s[0]}" aria-pressed="${s[0]==='all'?!filter.length:filter.includes(s[0])}">${s[1]} ${s[2]}</button>`).join(''):'';
   if(seg!==segNow)$('seg').innerHTML=segNow=seg;
+  const alld=[...new Set(list.map(e=>e.day))];if(ready&&dayF&&!alld.includes(dayF))dayF='';
+  const dseg=alld.length?[['','All days'],...alld.map(d=>[d,fmtD(d)])].map(([d,t])=>`<button type="button" data-d="${esc(d)}" aria-pressed="${d===dayF}">${esc(t)}</button>`).join(''):'';
+  if(dseg!==dsegNow){$('dseg').innerHTML=dsegNow=dseg;$('dseg').hidden=!dseg}
   const nt=list.filter(e=>e.day===td).length;$('today').textContent=longD(td)+(nt?`, ${nt} ${nt===1?'car':'cars'}`:'');
   const hit=hits(list),days=[...new Set(hit.map(e=>e.day))],show=days.slice(0,shownDays);
   $('older').hidden=days.length<=shownDays;seen.disconnect();
   $('list').innerHTML=show.length?show.map(d=>{const r=hit.filter(e=>e.day===d);
-    return`<section><div class="day"><h2>${esc(fmtD(d))}</h2><p>${r.length} ${r.length===1?'car':'cars'}</p>${sel?`<button type="button" data-dayp="${esc(d)}">Select day</button>`:`<button type="button" data-copy="${esc(d)}">Pick and copy</button>`}</div>${r.map(rowHTML).join('')}</section>`}).join('')
-    :`<p class="empty">${!ready?'Opening your log':q?'No car with '+esc(q)+' in the plate.':'No cars yet. Type a plate above, pick a status, then tap Save.'}</p>`;
+    return`<section><div class="day"><h2>${esc(fmtD(d))}</h2><p>${r.length} ${r.length===1?'car':'cars'}</p>${sel?'':`<button type="button" data-copy="${esc(d)}">Pick and copy</button>`}</div>${r.map(rowHTML).join('')}</section>`}).join('')
+    :`<p class="empty">${!ready?'Opening your log':q?'No car with '+esc(q)+' in the plate.':list.length?'No cars match these filters.':'No cars yet. Type a plate above, pick a status, then tap Save.'}</p>`;
   hydrate($('list'));hydrate($('pics'));
   $('where').textContent='This app keeps your log on this phone. Last backup: '+(kv.backup?fmtD(dayOf(new Date(kv.backup))).toLowerCase().replace(/^\w{3},.*/,()=>longD(dayOf(new Date(kv.backup)))):'never')+'.';
   // a week of cars that no backup holds
@@ -106,7 +109,7 @@ const add=async()=>{const p=clean(draft.plate);if(saving)return;
   const n=new Date(),id=newId('e'),custom=draft.timeOpen&&okDay(draft.day),old=draft;saving=true;protect();
   try{await put(id,{plate:p,status:ST.map(s=>s[0]).filter(k=>old.status.includes(k)),note:old.note.trim(),day:custom?draft.day:dayOf(n),time:custom?draft.time:timeOf(n),pics:old.pics,created:+n,updated:+n})}
   catch{scrollTo(0,0);return}finally{saving=false}
-  draft=blank();form();document.activeElement?.blur();$('q').value='';filter=[];draw();
+  draft=blank();form();document.activeElement?.blur();$('q').value='';filter=[];dayF='';draw();
   toast(p+' saved',async()=>{if(!draft.plate&&!draft.pics.length&&!draft.up){draft=old;form()}await put(id,null);tidy(old.pics)})};
 $('plate').oninput=e=>{draft.plate=e.target.value.toUpperCase();fit();saveDraft();wait();hint()};
 $('plate').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
@@ -146,17 +149,15 @@ $('edel').onclick=async()=>{const o=ed.from;try{await put(o.id,null)}catch{retur
 
 /* pick and copy */
 const picked=(list=rows())=>sel?list.filter(e=>sel.has(e.id)).reverse():[];
-const scope=(list=rows())=>{const h=hits(list),d=[...new Set(picked(list).map(e=>e.day))],one=d.length?d:[h[0]?.day];return h.filter(e=>one.includes(e.day))};
-const bar=list=>{$('sbar').hidden=!sel;if(!sel)return;const p=picked(list),sc=scope(list),on=!!sc.length&&sc.every(e=>sel.has(e.id));
+const scope=(list=rows())=>{const h=hits(list),d=[...new Set(h.filter(e=>sel.has(e.id)).map(e=>e.day))],one=d.length?d:[h[0]?.day];return h.filter(e=>one.includes(e.day))};
+const bar=list=>{$('sbar').hidden=!sel;if(!sel)return;const p=picked(list),sc=scope(list),vis=hits(list),hid=p.filter(e=>!vis.includes(e)).length,on=!!sc.length&&sc.every(e=>sel.has(e.id));
   $('sall').dataset.s=on?'all':p.length?'some':'none';$('sallt').textContent=on?'Clear all':'Select all';
-  $('list').querySelectorAll('[data-dayp]').forEach(b=>{const c=[...b.closest('section').querySelectorAll('[data-sel]')],a=c.length&&c.every(i=>i.checked);b.textContent=a?'Clear day':'Select day'});
-  $('scount').textContent=p.length?(p.length<=sc.length?`${p.length} of ${sc.length} picked`:`${p.length} picked`):'Tap cars to pick';$('sct').disabled=$('scr').disabled=!p.length};
+  $('scount').textContent=p.length?(hid?`${p.length} picked, ${hid} hidden`:`${p.length} of ${sc.length} picked`):'Tap cars to pick';$('sct').disabled=$('scr').disabled=!p.length};
 const textOf=list=>{const days=[...new Set(list.map(e=>e.day))],gap=list.some(e=>e.note)?'\n\n':'\n';
   return days.map(d=>`Car audits, ${longD(d)}\n\n`+list.filter(e=>e.day===d).map(e=>`${e.plate}  ${stOf(e).map(s=>s[1]+' '+s[2]).join('  ')}${e.note?'\n'+e.note:''}`).join(gap)).join('\n\n')};
 const mark=list=>put(list.filter(e=>all.has(e.id)).map(e=>[e.id,{...all.get(e.id),copied:Date.now()}])).catch(()=>{});
 const pickDay=d=>{const r=hits(rows()).filter(e=>e.day===d),fresh=r.filter(e=>!e.copied);sel=new Set((fresh.length?fresh:r).map(e=>e.id));$('toast').hidden=true;draw()};
 $('list').onchange=e=>{const i=e.target.dataset.sel;if(i&&sel){e.target.checked?sel.add(i):sel.delete(i);bar(rows())}};
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-dayp]');if(!b||!sel)return;const ids=[...b.closest('section').querySelectorAll('[data-sel]')].map(i=>i.dataset.sel),on=ids.every(i=>sel.has(i));ids.forEach(i=>on?sel.delete(i):sel.add(i));draw()});
 $('sall').onclick=()=>{const sc=scope();if(sc.length&&sc.every(e=>sel.has(e.id)))sel.clear();else sc.forEach(e=>sel.add(e.id));draw()};$('sx').onclick=()=>{sel=null;draw()};
 $('sct').onclick=()=>{const p=picked(),t=textOf(p);
   const no=()=>{shOpen('Text','Press and hold the text to copy it.');$('shtext').value=t;$('shtext').hidden=false};
@@ -204,10 +205,12 @@ $('scr').onclick=async()=>{const p=picked(),run=++shRun;sheet=null;shOpen('Full 
     $('shl').hidden=$('shb').hidden=false;const can=canSend(sheet.files);$('shs').hidden=!can;$('shb').style.gridTemplateColumns=can?'':'1fr';
     $('shm').textContent=(miss?`${miss} ${miss===1?'photo':'photos'} couldn't be loaded. `:'')+(n>1?`${p.length} cars in ${n} pictures, so the text stays easy to read.${can?' Share sends them all together.':''}`:`${p.length===1?'1 car':'All '+p.length+' cars'} in one picture. You can also press and hold it to copy.`)}
   catch{if(run===shRun)$('shm').textContent="Couldn't put the report together. Try fewer cars, or use Copy text."}};
+// sent: the window and the picker close by themselves
+const shDone=(s,t)=>{if(s!==sheet)return mark(s.list);$('sh').close();sel=null;mark(s.list);toast(t)};
 $('shc').onclick=()=>{const s=sheet,no=()=>$('shm').textContent="This phone didn't allow copying. Press and hold the picture instead.";
-  try{navigator.clipboard.write([new ClipboardItem({'image/png':s.png[s.at]})]).then(()=>{if(s!==sheet)return;const n=s.png.length,k=s.at+1;if(k<n){s.at=k;copyName();$('shm').textContent=`Picture ${k} of ${n} copied. Paste it, then come back for the next one.`;$('shl').children[k]?.scrollIntoView({block:'nearest'});return}
-    mark(s.list);if(n>1){s.at=0;copyName()}$('shm').textContent=n>1?`Picture ${n} of ${n} copied. That was the last one.`:'Report copied. Paste it into your message.'},no)}catch{no()}};
-$('shs').onclick=()=>{const s=sheet;navigator.share({files:s.files}).then(()=>{mark(s.list);$('shm').textContent='Report shared.'},e=>{$('shm').textContent=e?.name==='AbortError'?'Not shared.':"Couldn't share from here. Press and hold the picture instead."})};
+  try{navigator.clipboard.write([new ClipboardItem({'image/png':s.png[s.at]})]).then(()=>{if(s!==sheet)return;const n=s.png.length,k=s.at+1;if(k<n){s.at=k;copyName();$('shm').textContent=`Picture ${k} of ${n} copied. Paste it, then come back and copy ${k+1} of ${n}.`;$('shl').children[k]?.scrollIntoView({block:'nearest'});return}
+    shDone(s,'Report copied')},no)}catch{no()}};
+$('shs').onclick=()=>{const s=sheet;navigator.share({files:s.files}).then(()=>{shDone(s,'Report shared')},e=>{$('shm').textContent=e?.name==='AbortError'?'Not shared.':"Couldn't share from here. Press and hold the picture instead."})};
 $('shx').onclick=()=>$('sh').close();$('sh').onclose=()=>{shRun++};
 
 /* backup: one JSON record per line, photos as base64 */
@@ -246,7 +249,7 @@ $('setx').onclick=async()=>{const u=$('lk').value.trim();if(u&&!web(u)){$('lkmsg
 
 /* list controls */
 $('seg').onclick=e=>{const b=e.target.closest('[data-f]');if(b){const f=b.dataset.f;filter=f==='all'?[]:filter.includes(f)?filter.filter(x=>x!==f):[...filter,f];draw()}};
-$('q').oninput=draw;$('older').onclick=()=>{shownDays+=30;draw()};
+$('q').oninput=draw;$('dseg').onclick=e=>{const b=e.target.closest('[data-d]');if(b){dayF=b.dataset.d;draw()}};$('older').onclick=()=>{shownDays+=30;draw()};
 $('undo').onclick=()=>{$('toast').hidden=true;const f=undoFn;undoFn=null;Promise.resolve(f?.()).catch(()=>{})};
 // copies inside the tap itself, so it's done before the other page opens
 const copyNow=t=>{const a=document.createElement('textarea');a.value=t;a.readOnly=true;a.style.cssText='position:fixed;top:0;opacity:0;font-size:16px';document.body.append(a);a.focus({preventScroll:true});a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();
@@ -259,7 +262,7 @@ $('list').onclick=e=>{const cp=e.target.closest('[data-cp]'),l=e.target.closest(
 
 /* where they were, for when the phone drops the page and opens it again */
 const fields=()=>({note:$('enote').value,plate:$('eplate').value,day:$('eday').value,time:$('etime').value,link:$('elink').value});
-const saveView=()=>store.set('audit-view',{t:Date.now(),y:viewY??scrollY,filter,q:$('q').value,shownDays,sel:sel&&[...sel],ed,f:fields()});
+const saveView=()=>store.set('audit-view',{t:Date.now(),y:viewY??scrollY,filter,dayF,q:$('q').value,shownDays,sel:sel&&[...sel],ed,f:fields()});
 let viewT=0;addEventListener('scroll',()=>{clearTimeout(viewT);viewT=setTimeout(saveView,300)},{passive:true});addEventListener('pagehide',saveView);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView();else load().then(draw,()=>{})});
 
@@ -268,7 +271,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView();
   $('inst').hidden=home||!/iPhone|iPad|iPod/.test(navigator.userAgent);
   draft={...blank(),...store.get('audit-draft',{}),up:0,perr:''};draft.pics=(draft.pics||[]).filter(okId);draft.status=statusOf(draft);
   const v=store.get('audit-view',null),fresh=v&&Date.now()-v.t<36e5;
-  if(fresh){filter=Array.isArray(v.filter)?v.filter:v.filter&&v.filter!=='all'?[v.filter]:[];$('q').value=v.q||'';shownDays=v.shownDays||30;sel=Array.isArray(v.sel)?new Set(v.sel):null;viewY=v.y||null}
+  if(fresh){filter=Array.isArray(v.filter)?v.filter:v.filter&&v.filter!=='all'?[v.filter]:[];$('q').value=v.q||'';dayF=okDay(v.dayF)?v.dayF:'';shownDays=v.shownDays||30;sel=Array.isArray(v.sel)?new Set(v.sel):null;viewY=v.y||null}
   form();draw();
   try{await load()}catch{say("This phone won't let the app save. Private browsing does that. Open it from the home screen icon.");return}
   if(fresh&&v.ed?.from&&all.has(v.ed.id)&&v.f){openEd({...v.ed,status:statusOf(v.ed),from:all.get(v.ed.id),up:0,perr:''});$('enote').value=v.f.note;$('eplate').value=v.f.plate;$('eday').value=v.f.day;$('etime').value=v.f.time;$('elink').value=v.f.link;grow($('enote'))}
