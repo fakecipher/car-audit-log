@@ -18,10 +18,10 @@ h1{font:600 17px/1.3 -apple-system,system-ui,sans-serif;margin:0}
 .bar p{margin:0;font-size:14px;color:#a5abb5}
 #hint{margin:8px 0 10px;font-size:14px;min-height:20px;color:#a5abb5}
 .sts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.st{--t:var(--info);background:var(--hd2);color:#c9cdd4;border:1.5px solid transparent;flex-direction:column;justify-content:flex-start;gap:3px;min-height:74px;padding:9px 3px 6px;font-size:13px;line-height:1.15}
+.st{--t:var(--info);background:var(--hd2);color:#e9ebee;border:2.5px solid transparent;flex-direction:column;justify-content:flex-start;gap:3px;min-height:74px;padding:9px 1px 6px;font-size:clamp(13px,3.7vw,15px);line-height:1.15}
 .st b{font:22px/1.1 "Apple Color Emoji","Noto Color Emoji",sans-serif}
 .info{--t:var(--info)}.ok{--t:var(--ok)}.warn{--t:var(--warn)}.bad{--t:var(--bad)}
-.st[aria-pressed=true]{border-color:var(--t);background:color-mix(in srgb,var(--t) 22%,var(--hd));color:#fff;font-weight:600}
+.st[aria-pressed=true]{border-color:var(--t);background:color-mix(in srgb,var(--t) 40%,var(--hd));color:#fff;font-weight:700}
 .sts:has([aria-pressed=true]) .st[aria-pressed=false] b{opacity:.55}
 textarea,.field{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:10px 12px;min-height:46px}
 textarea{resize:none;display:block;field-sizing:content;max-height:240px}
@@ -67,7 +67,7 @@ textarea{resize:none;display:block;field-sizing:content;max-height:240px}
 #toast{padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
 #undo{background:#f1f2f4;color:#141619;padding-inline:16px}
 #sbar{padding:6px 8px 8px}
-#sbar div{display:flex;align-items:center;gap:4px}#scount{flex:1;padding-left:8px;font-weight:600}
+#sbar div{display:flex;align-items:center;gap:4px}#scl{flex:1;margin:0;padding-left:8px;line-height:1.25}#scount{display:block;font-weight:600}#snew{font-size:13px;color:#b9bec7}
 #sall{gap:8px}.box{width:20px;height:20px;border:1.5px solid #9aa1ab;border-radius:5px;display:grid;place-items:center;flex:none}
 #sall[data-s=all] .box{border-color:#f1f2f4;background:#f1f2f4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141619' stroke-width='3.400'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/15px no-repeat}
 #sall[data-s=some] .box::after{content:"";width:10px;height:2px;border-radius:1px;background:#f1f2f4}
@@ -83,7 +83,7 @@ dialog::backdrop{background:#000a}
 .in label{display:grid;gap:4px;font-weight:500;font-size:14px;color:var(--soft)}.in label>*{font-weight:400;font-size:16px;color:var(--ink)}
 .in #eplate{font:600 24px/1 var(--mono);text-transform:uppercase}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.in .st{background:var(--panel);color:var(--ink)}.in .st[aria-pressed=true]{background:color-mix(in srgb,var(--t) 22%,var(--bg));color:var(--ink)}
+.in .st{background:var(--panel);color:var(--ink)}.in .st[aria-pressed=true]{background:color-mix(in srgb,var(--t) 36%,var(--bg));color:var(--ink)}
 .alt{background:var(--panel);min-height:50px}.main{background:var(--act);color:var(--acti);min-height:52px;font-weight:600}
 .del,#emsg{color:var(--badt)}#emsg:empty,#ednote:empty{display:none}#ednote{font-size:15px}#keep{margin:10px 0 0;font-size:14px;color:#f2c879}
 #shl{max-height:52dvh;overflow:auto;background:var(--panel);border-radius:8px;padding:8px}#shl img{width:100%;display:block;border-radius:3px}#shl img+img{margin-top:10px}
@@ -121,3 +121,6 @@ dialog::backdrop{background:#000a}
 .paper .thumb{rotate:-1.6deg}.paper .thumb:nth-child(2n){rotate:1.3deg}.paper .thumb:nth-child(3n){rotate:-.6deg}
 .pc{position:absolute;left:14px;top:-13px;width:26px;height:34px;z-index:1;pointer-events:none;color:#7b8794;stroke-width:1.7;filter:drop-shadow(.5px 1px .5px #0007);rotate:6deg}
 .paper .thumb>button:last-child{width:38px;min-height:38px;right:-12px;top:-14px;z-index:2}
+.paper .thumb>button:last-child::after{content:"";position:absolute;inset:-6px;border-radius:50%}
+.gone{grid-column:1/-1;margin-top:8px;padding:8px 12px 4px;border-radius:8px;background:color-mix(in srgb,var(--bad) 13%,var(--bg));font-size:15px}.gone p{margin:0}.gone button{color:var(--link);padding:0 14px 0 0;font-size:15px}
+@media(max-width:359px){.st,.st[aria-pressed=true]{letter-spacing:-.035em;font-weight:500}.st[aria-pressed=true]{font-weight:600}}
