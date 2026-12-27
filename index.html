@@ -36,6 +36,7 @@
 <button type="button" id="timeb" aria-expanded="false" aria-controls="when"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-time"/></svg><span id="timel">Now</span></button>
 <button type="button" id="save">Save</button>
 </div>
+<p id="keep" role="status" hidden>This phone looks full. Save this car before you leave the app.</p>
 <input type="file" id="file" accept="image/*" multiple hidden>
 </div></header>
 
@@ -63,6 +64,7 @@
 
 <dialog id="ed" aria-labelledby="edh"><form id="edf" class="in">
 <h2 id="edh">Edit entry</h2>
+<p id="ednote" role="status"></p>
 <label>Plate<input class="field" id="eplate" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
 <div class="sts" id="ests" role="group" aria-label="Status"></div>
 <div class="board"><svg class="clip" viewBox="0 0 120 34" aria-hidden="true"><defs><linearGradient id="m-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ec"/><stop offset=".45" stop-color="#9aa3ae"/><stop offset=".55" stop-color="#747d88"/><stop offset="1" stop-color="#b9c0c9"/></linearGradient></defs><path fill="url(#m-b)" stroke="#3b424c" stroke-width=".8" d="M44 2h32q5 0 6 5l2 8h24q6 0 6 6v7q0 4-4 4H10q-4 0-4-4v-7q0-6 6-6h24l2-8q1-5 6-5z"/><circle cx="60" cy="10" r="3.600" fill="#15171b" stroke="#5d6671" stroke-width=".8"/><path stroke="#fff" stroke-opacity=".55" d="M12 18h96"/><path stroke="#2b3038" stroke-opacity=".55" d="M10 28h100"/></svg><div class="paper"><textarea id="enote" aria-label="Note" placeholder="Add a note" rows="2"></textarea><div class="pics" id="epics"></div></div></div>
@@ -70,12 +72,14 @@
 <div class="two"><label>Date<input class="field" type="date" id="eday"></label><label>Time<input class="field" type="time" id="etime"></label></div>
 <button type="button" class="alt" id="epicb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Add a photo</button>
 <p id="emsg" role="alert"></p>
-<button class="main">Save changes</button>
+<button class="main" id="esave">Save changes</button>
+<p id="ekeep" class="sm" role="status" hidden>This phone looks full. Save this car before you leave the app.</p>
 <div class="two"><button type="button" class="del" id="edel">Delete entry</button><button type="button" class="alt" id="ecancel">Cancel</button></div>
 </form></dialog>
 
 <dialog id="sh" aria-labelledby="shh"><div class="in">
 <h2 id="shh">Full report</h2>
+<p class="heads" id="shw" role="alert" hidden></p>
 <div id="shl" tabindex="0" role="group" aria-label="Full report" hidden></div>
 <textarea id="shtext" aria-label="Text to copy" rows="8" readonly hidden></textarea>
 <p id="shm" role="status"></p>

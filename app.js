@@ -11,8 +11,9 @@ const clean=s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const dayOf=d=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate()), timeOf=d=>two(d.getHours())+':'+two(d.getMinutes());
 const okDay=s=>/^\d{4}-\d\d-\d\d$/.test(s), okId=s=>typeof s==='string'&&/^[\w-]+$/.test(s);
 const newId=k=>k+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 const fmtT=t=>{if(!/^\d\d:\d\d/.test(t||''))return'No time';const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' AM':' PM')};
+const hasT=t=>/^\d\d:\d\d/.test(t||'');
 const longD=d=>{const[a,b,c]=d.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',...(a!==new Date().getFullYear()&&{year:'numeric'})})};
 const fmtD=d=>{const n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);return d===dayOf(n)?'Today':d===dayOf(y)?'Yesterday':longD(d)};
 // 'ready' (Member ready) was merged into Good
@@ -77,12 +78,12 @@ const draw=()=>{const list=rows(),q=clean($('q').value),td=dayOf(new Date());
     return`<section><div class="day"><h2>${esc(fmtD(d))}</h2><p>${r.length} ${r.length===1?'car':'cars'}</p>${sel?'':`<button type="button" data-copy="${esc(d)}">Pick and copy</button>`}</div>${r.map(rowHTML).join('')}</section>`}).join('')
     :`<p class="empty">${!ready?'Opening your log':q?'No car with '+esc(q)+' in the plate.':list.length?'No cars match these filters.':'No cars yet. Type a plate above, pick a status, then tap Save.'}</p>`;
   hydrate($('list'));hydrate($('pics'));
-  $('where').textContent='This app keeps your log on this phone. Last backup: '+(kv.backup?fmtD(dayOf(new Date(kv.backup))).toLowerCase().replace(/^\w{3},.*/,()=>longD(dayOf(new Date(kv.backup)))):'never')+'.';
+  $('where').textContent='This app keeps your log on this phone. Last backup exported: '+(kv.backup?fmtD(dayOf(new Date(kv.backup))).toLowerCase().replace(/^\w{3},.*/,()=>longD(dayOf(new Date(kv.backup)))):'never')+'.';
   // a week of cars that no backup holds
   const news=list.filter(e=>(e.updated||0)>kv.backup),since=news.length?Math.max(kv.backup||0,kv.backup?0:Math.min(...news.map(e=>e.created||e.updated))):0,late=since&&Date.now()-since>6048e5;
-  $('nudge').hidden=!ready||sel||!late||store.get('audit-later',0)>Date.now();if(late)$('nudget').textContent=kv.backup?`Last backup was ${Math.floor((Date.now()-kv.backup)/864e5)} days ago.`:'You have no backup yet.';
+  $('nudge').hidden=!ready||sel||!late||store.get('audit-later',0)>Date.now();if(late)$('nudget').textContent=kv.backup?`You last exported a backup ${Math.floor((Date.now()-kv.backup)/864e5)} days ago.`:'You have no backup yet.';
   bar(list);hint(list);if(viewY!=null&&ready){scrollTo(0,viewY);viewY=null}};
-const hint=(list=rows())=>{const p=clean(draft.plate),e=p&&list.find(x=>clean(x.plate)===p);
+const hint=(list=rows())=>{if(draft.want||draft.lost&&draft.ask){$('hint').textContent=draft.want?'Saving by itself as soon as the photo is in.':`${draft.lost===1?'A photo is':'Some photos are'} missing. Save without ${it(draft)}, or add ${it(draft)} again?`;return}const p=clean(draft.plate),e=p&&list.find(x=>clean(x.plate)===p);
   $('hint').textContent=e?`Already logged, ${fmtD(e.day)}${e.time?' at '+fmtT(e.time):''}: ${stOf(e).map(s=>s[2].toLowerCase()).join(', ')}`:'Pick one or more, then Save.'};
 
 /* statuses */
@@ -90,9 +91,15 @@ $('sts').innerHTML=$('ests').innerHTML=ST.map(s=>`<button type="button" class="s
 const stDraw=(el,k)=>el.querySelectorAll('.st').forEach(b=>b.setAttribute('aria-pressed',k.includes(b.dataset.s)));
 
 /* add form */
-const saveDraft=()=>store.set('audit-draft',{...draft,up:0,perr:''});
-const thumbs=(el,o)=>{el.innerHTML=o.pics.map((id,i)=>`<div class="thumb">${picHTML(id)}<svg class="pc" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clip"/></svg><button type="button" data-rm="${i}" aria-label="Remove photo">${ic('x')}</button></div>`).join('')+(o.up?`<span class="pic">Adding ${o.up}</span>`:'')+(o.perr?`<p>${esc(o.perr)}</p>`:'');el.hidden=!o.pics.length&&!o.up&&!o.perr;hydrate(el)};
-const wait=()=>$('save').classList.toggle('wait',!clean(draft.plate)||!draft.status.length);
+// a photo still loading is stored as a count, so if the phone drops the page it comes back as one that didn't make it
+const keepOk=(id,ok)=>{$(id).hidden=ok};
+const isBlank=o=>!o.plate.trim()&&!o.note.trim()&&!o.status.length&&!o.pics.length&&!o.timeOpen&&!o.up&&!o.lost;
+const saveDraft=()=>keepOk('keep',store.set('audit-draft',{...draft,want:0,ask:0,picking:0,at:0})||isBlank(draft));
+const back=o=>({...o,lost:(o.lost||0)+(o.up||0),up:0,want:0,ask:0,picking:0,at:0});
+const it=o=>o.lost===1?'it':'them', lostMsg=o=>`${o.lost===1?'1 photo':o.lost+' photos'} couldn't be added${o.full?', this phone is out of space':''}. Add ${it(o)} again, or save without ${it(o)}.`;
+const thumbs=(el,o)=>{el.innerHTML=o.pics.map((id,i)=>`<div class="thumb">${picHTML(id)}<svg class="pc" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clip"/></svg><button type="button" data-rm="${i}" aria-label="Remove photo">${ic('x')}</button></div>`).join('')+(o.up?`<span class="pic">Adding ${o.up}</span>`:'')+(o.lost?`<p role="alert">${lostMsg(o)}</p>`:'');el.hidden=!o.pics.length&&!o.up&&!o.lost;hydrate(el)};
+const saveL=(b,o,t)=>{b.textContent=o.want?'Saving':o.lost&&o.ask?'Save without '+it(o):t;b.setAttribute('aria-busy',!!o.want)};
+const wait=()=>{$('save').classList.toggle('wait',!clean(draft.plate)||!draft.status.length||!!draft.want);saveL($('save'),draft,'Save')};
 // long plates shrink to fit the metal, long notes stretch the paper
 const fit=()=>{const e=$('plate');e.style.fontSize='';let s=parseFloat(getComputedStyle(e).fontSize);while(s>16&&e.scrollWidth>e.clientWidth)e.style.fontSize=--s+'px'};
 document.fonts?.ready.then(fit);addEventListener('resize',()=>fit());
@@ -102,15 +109,29 @@ const form=()=>{if($('plate').value!==draft.plate)$('plate').value=draft.plate;i
   $('timel').textContent=draft.timeOpen&&draft.time?fmtT(draft.time):'Now';thumbs($('pics'),draft);wait();saveDraft()};
 const toast=(m,fn)=>{clearTimeout(toastT);undoFn=fn;$('tmsg').textContent=m;$('undo').hidden=!fn;$('toast').hidden=false;toastT=setTimeout(()=>$('toast').hidden=true,8000)};
 let saving=false;
-const add=async()=>{const p=clean(draft.plate);if(saving)return;
-  if(!p){$('hint').textContent='Type the plate first.';$('plate').focus();return}
-  if(!draft.status.length){$('hint').textContent='Pick at least one status first.';return}
-  if(draft.up){$('hint').textContent='A photo is still being added. Tap Save again in a moment.';return}
-  const n=new Date(),id=newId('e'),custom=draft.timeOpen&&okDay(draft.day),old=draft;saving=true;protect();
-  try{await put(id,{plate:p,status:ST.map(s=>s[0]).filter(k=>old.status.includes(k)),note:old.note.trim(),day:custom?draft.day:dayOf(n),time:custom?draft.time:timeOf(n),pics:old.pics,created:+n,updated:+n})}
-  catch{scrollTo(0,0);return}finally{saving=false}
-  draft=blank();form();document.activeElement?.blur();$('q').value='';filter=[];dayF='';draw();
-  toast(p+' saved',async()=>{if(!draft.plate&&!draft.pics.length&&!draft.up){draft=old;form()}await put(id,null);tidy(old.pics)})};
+// a Save tapped while a photo loads goes through by itself: not while a field is being typed in or the photo picker is open
+const settle=o=>{if(!o||!o.want||o.up||o.picking)return;const mine=o===draft,a=document.activeElement;
+  if(o.lost){o.want=0;o.ask=Date.now();if(mine){form();hint()}else edDraw();return}
+  if(a?.matches('input,textarea')&&(mine?a.closest('.head'):a.closest('#ed')))return;
+  mine?add(true):edSave()};
+// failed photos: the first tap asks, the next one saves without them
+const mayGo=o=>{if(!o.lost||o.ask&&Date.now()-o.ask>600)return true;o.ask=o.ask||Date.now();return false};
+const add=async auto=>{const d=draft,p=clean(d.plate),no=t=>{d.want=0;form();$('hint').textContent=t};if(saving)return;
+  if(!p){no('Type the plate first.');if(auto!==true)$('plate').focus();return}
+  if(!d.status.length)return no('Pick at least one status first.');
+  if(auto!==true)document.activeElement?.blur();
+  if(d.up){if(!d.want){d.want=1;d.at=Date.now()}form();hint();return}
+  if(!mayGo(d)){form();hint();return}
+  const n=new Date(d.want&&d.at||Date.now()),id=newId('e'),lost=d.lost;d.want=d.lost=d.ask=d.picking=0;saving=true;protect();
+  const make=()=>{const custom=d.timeOpen&&okDay(d.day);return{plate:clean(d.plate),status:ST.map(s=>s[0]).filter(k=>d.status.includes(k)),note:d.note.trim(),day:custom?d.day:dayOf(n),time:custom?d.time:timeOf(n),pics:d.pics,created:+n,updated:Date.now()}};
+  // anything changed while the phone was writing gets written too
+  try{for(let was='';was!==(was=JSON.stringify(d))&&clean(d.plate)&&d.status.length;)await put(id,make())}
+  catch{d.lost=lost;d.ask=lost?1:0;form();scrollTo(0,0);return}finally{saving=false}
+  draft=blank();form();if(auto!==true||document.activeElement!==$('q')){$('q').value='';filter=[];dayF=''}draw();
+  toast(all.get(id).plate+' saved',async()=>{
+    if(isBlank(draft)){draft=d;d.up=0;form();await put(id,null);tidy(d.pics);return}
+    // the next car is already started: keep both, and open the saved one to change or delete
+    if(editId(id))$('ednote').textContent=`You already started the next car, so ${all.get(id).plate} stays saved. Change it or delete it here.`})};
 $('plate').oninput=e=>{draft.plate=e.target.value.toUpperCase();fit();saveDraft();wait();hint()};
 $('plate').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('note').oninput=e=>{draft.note=e.target.value;grow(e.target);saveDraft()};
@@ -119,12 +140,16 @@ $('sts').onclick=e=>{const b=e.target.closest('[data-s]');if(b){draft.status=fli
 $('timeb').onclick=()=>{if(!draft.timeOpen){const n=new Date();draft.timeOpen=true;draft.day=dayOf(n);draft.time=timeOf(n);form()}};
 $('now').onclick=()=>{draft.timeOpen=false;draft.day=draft.time='';form()};
 $('day').onchange=e=>{draft.day=e.target.value;form()};$('time').onchange=e=>{draft.time=e.target.value;form()};
-$('save').onclick=add;
-const askPic=t=>{picTarget=t;(t==='add'?draft:ed).perr='';$('file').value='';$('file').click()};
+$('save').onclick=()=>add();
+document.querySelector('.head').addEventListener('focusout',()=>setTimeout(()=>settle(draft)));$('ed').addEventListener('focusout',()=>setTimeout(()=>settle(ed)));
+const askPic=t=>{if(saving||edSaving)return;picTarget=t;(t==='add'?draft:ed).picking=1;$('file').value='';$('file').click()};
 $('picb').onclick=()=>askPic('add');$('epicb').onclick=()=>askPic('ed');
-$('file').onchange=async e=>{const o=picTarget==='add'?draft:ed,files=[...e.target.files];if(!o)return;protect();
-  const re=()=>{if(o===draft)form();else if(o===ed)edDraw()};o.up=(o.up||0)+files.length;re();
-  for(const f of files){try{const id=await savePic(f);o===draft||o===ed?o.pics=[...o.pics,id]:tidy([id])}catch(x){o.perr=x?.name==='QuotaExceededError'?'This phone is out of space for photos.':"A photo couldn't be added. Try it again."}o.up--;re()}};
+$('file').addEventListener('cancel',()=>{const o=picTarget==='add'?draft:ed;if(o){o.picking=0;settle(o)}});
+$('file').onchange=async e=>{const o=picTarget==='add'?draft:ed,files=[...e.target.files];if(!o)return;o.picking=0;if(!files.length)return settle(o);protect();
+  // picking again stands in for the ones that failed
+  const re=()=>{if(o===draft){form();hint()}else if(o===ed)edDraw()};o.lost=Math.max(0,(o.lost||0)-files.length);o.ask=0;if(!o.lost)o.full=0;o.up=(o.up||0)+files.length;re();
+  for(const f of files){try{const id=await savePic(f);o===draft||o===ed?o.pics=[...o.pics,id]:tidy([id])}catch(x){o.lost++;if(x?.name==='QuotaExceededError')o.full=1}o.up--;re()}
+  if(o===draft||o===ed)settle(o)};
 const picClick=(e,o,re)=>{const r=e.target.closest('[data-rm]');if(r){const i=+r.dataset.rm,id=o.pics[i];o.pics=o.pics.filter((_,j)=>j!==i);if(o===draft)tidy([id]);re()}};
 $('pics').onclick=e=>picClick(e,draft,form);$('epics').onclick=e=>picClick(e,ed,edDraw);
 document.addEventListener('click',e=>{const p=e.target.closest('[data-pic]');if(p)picUrl(p.dataset.pic,'full').then(u=>{$('bigi').src=u;$('big').showModal()},()=>{})});
@@ -132,19 +157,27 @@ $('bigx').onclick=()=>$('big').close();
 $('big').onclose=()=>{for(const[k,u]of urls)if(k.endsWith('full')){URL.revokeObjectURL(u);urls.delete(k)}};
 
 /* edit */
-const edDraw=()=>{stDraw($('ests'),ed.status);thumbs($('epics'),ed)};
-const openEd=x=>{ed=x;$('eplate').value=x.plate;$('enote').value=x.note||'';$('eday').value=x.day;$('etime').value=x.time||'';$('elink').value=carLink(clean(x.plate));$('emsg').textContent='';edDraw();if(!$('ed').open)$('ed').showModal();grow($('enote'))};
+let edSaving=false;
+const edDraw=()=>{stDraw($('ests'),ed.status);thumbs($('epics'),ed);saveL($('esave'),ed,'Save changes');if(ed.want||ed.lost)$('emsg').textContent=ed.want?'Saving by itself as soon as the photo is in.':''};
+const openEd=x=>{ed=x;$('eplate').value=x.plate;$('enote').value=x.note||'';$('eday').value=x.day;$('etime').value=x.time||'';$('elink').value=carLink(clean(x.plate));$('emsg').textContent=$('ednote').textContent='';keepOk('ekeep',true);edDraw();if(!$('ed').open)$('ed').showModal();grow($('enote'))};
 const editId=id=>{const x=all.get(id);if(x)openEd({...x,status:statusOf(x),pics:[...(x.pics||[])],from:x});return!!x};
 $('ests').onclick=e=>{const b=e.target.closest('[data-s]');if(b){ed.status=flip(ed.status,b.dataset.s);edDraw()}};
 $('ecancel').onclick=()=>$('ed').close();
 $('ed').onclose=()=>{const x=ed;ed=null;if(x)tidy(x.pics)};
 const badLink=u=>{if(!u)return'';const x=web(u),h=web(kv.links.search);return!x?'That link needs to start with https://':h&&x.host!==h.host?"That link isn't on your work page's site.":h&&x.href===h.href?'That is the search page. Open the car first, then copy its address.':''};
-$('edf').onsubmit=async e=>{e.preventDefault();const p=clean($('eplate').value),day=$('eday').value,time=$('etime').value,lk=$('elink').value.trim();
-  const bad=!p?'Type the plate.':!ed.status.length?'Pick at least one status.':!okDay(day)?'Pick a date.':ed.up?'A photo is still being added.':badLink(lk);
-  if(bad){$('emsg').textContent=bad;return}
-  const o=ed.from,v={...o,plate:p,status:ST.map(s=>s[0]).filter(k=>ed.status.includes(k)),note:$('enote').value.trim(),day,time,pics:ed.pics,updated:Date.now()};
-  try{if(lk!==carLink(p)&&(lk||p===clean(o.plate))){const cars={...kv.links.cars};if(lk)cars[p]=lk;else delete cars[p];await setKv('links',{...kv.links,cars})}await put(o.id,v)}catch{$('emsg').textContent=$('net').textContent;return}
+const sameCar=(a,b)=>['plate','day'].every(k=>a[k]===b[k])&&(a.note||'').trim()===(b.note||'').trim()&&(a.time||'')===(b.time||'')&&String(statusOf(a))===String(statusOf(b))&&String(a.pics||[])===String(b.pics||[]);
+const edSave=async()=>{const x=ed;if(!x||edSaving)return;const p=clean($('eplate').value),day=$('eday').value,time=$('etime').value,lk=$('elink').value.trim();
+  const bad=!p?'Type the plate.':!x.status.length?'Pick at least one status.':!okDay(day)?'Pick a date.':badLink(lk);
+  if(bad){x.want=0;edDraw();$('emsg').textContent=bad;return}
+  if(x.up){x.want=1;document.activeElement?.blur();edDraw();return}
+  if(!mayGo(x)){edDraw();return}
+  const o=x.from,v={...o,plate:p,status:ST.map(s=>s[0]).filter(k=>x.status.includes(k)),note:$('enote').value.trim(),day,time,pics:x.pics,updated:Date.now()};x.want=0;edSaving=true;
+  // the report someone has is out of date now, so the next pick takes this car again
+  if(!sameCar(o,v))delete v.copied;
+  try{if(lk!==carLink(p)&&(lk||p===clean(o.plate))){const cars={...kv.links.cars};if(lk)cars[p]=lk;else delete cars[p];await setKv('links',{...kv.links,cars})}await put(o.id,v)}catch{edDraw();$('emsg').textContent=$('net').textContent;return}finally{edSaving=false}
   $('ed').close();tidy(o.pics);toast(p+' updated',()=>put(o.id,{...o,updated:Date.now()}))};
+$('edf').onsubmit=e=>{e.preventDefault();edSave()};
+let edT=0;$('edf').addEventListener('input',()=>{clearTimeout(edT);edT=setTimeout(()=>{if(ed)keepOk('ekeep',saveView())},400)});
 $('edel').onclick=async()=>{const o=ed.from;try{await put(o.id,null)}catch{return}$('ed').close();tidy(o.pics);toast(o.plate+' deleted',()=>put(o.id,{...o,updated:Date.now()}))};
 
 /* pick and copy */
@@ -154,7 +187,7 @@ const bar=list=>{$('sbar').hidden=!sel;if(!sel)return;const p=picked(list),sc=sc
   $('sall').dataset.s=on?'all':p.length?'some':'none';$('sallt').textContent=on?'Clear all':'Select all';
   $('scount').textContent=p.length?(hid?`${p.length} picked, ${hid} hidden`:`${p.length} of ${sc.length} picked`):'Tap cars to pick';$('sct').disabled=$('scr').disabled=!p.length};
 const textOf=list=>{const days=[...new Set(list.map(e=>e.day))],gap=list.some(e=>e.note)?'\n\n':'\n';
-  return days.map(d=>`Car audits, ${longD(d)}\n\n`+list.filter(e=>e.day===d).map(e=>`${e.plate}  ${stOf(e).map(s=>s[1]+' '+s[2]).join('  ')}${e.note?'\n'+e.note:''}`).join(gap)).join('\n\n')};
+  return days.map(d=>`Car audits, ${longD(d)}\n\n`+list.filter(e=>e.day===d).map(e=>`${e.plate}  ${hasT(e.time)?fmtT(e.time)+'  ':''}${stOf(e).map(s=>s[1]+' '+s[2]).join('  ')}${e.note?'\n'+e.note:''}`).join(gap)).join('\n\n')};
 const mark=list=>put(list.filter(e=>all.has(e.id)).map(e=>[e.id,{...all.get(e.id),copied:Date.now()}])).catch(()=>{});
 const pickDay=d=>{const r=hits(rows()).filter(e=>e.day===d),fresh=r.filter(e=>!e.copied);sel=new Set((fresh.length?fresh:r).map(e=>e.id));$('toast').hidden=true;draw()};
 $('list').onchange=e=>{const i=e.target.dataset.sel;if(i&&sel){e.target.checked?sel.add(i):sel.delete(i);bar(rows())}};
@@ -164,7 +197,7 @@ $('sct').onclick=()=>{const p=picked(),t=textOf(p);
   try{navigator.clipboard.writeText(t).then(()=>{sel=null;mark(p);toast('Text copied')},no)}catch{no()}};
 
 let sheet=null, shRun=0;const shUrls=[];
-const shOpen=(h,m)=>{$('shh').textContent=h;$('shm').textContent=m;$('shl').hidden=$('shb').hidden=$('shtext').hidden=true;$('shl').replaceChildren();shUrls.splice(0).forEach(u=>URL.revokeObjectURL(u));if(!$('sh').open)$('sh').showModal()};
+const shOpen=(h,m)=>{$('shh').textContent=h;$('shm').textContent=m;$('shw').hidden=$('shl').hidden=$('shb').hidden=$('shtext').hidden=true;$('shl').replaceChildren();shUrls.splice(0).forEach(u=>URL.revokeObjectURL(u));if(!$('sh').open)$('sh').showModal()};
 const loadPic=async id=>{const p=await read('pics',id);return createImageBitmap(new Blob([p.full],{type:p.type}))};
 const canSend=f=>{try{return!!navigator.canShare?.({files:Array.isArray(f)?f:[f]})}catch{return false}};
 // the whole pick on a picture: day, plate, statuses, note, that car's photos. Text never shrinks: a long pick goes on to another picture
@@ -173,13 +206,13 @@ const wrap=(x,t,w)=>{const out=[];for(const line of t.split(/\r?\n/)){let cur=''
   for(let word of line.match(/[^ \t]+[ \t]*|[ \t]+/g)||[]){if(x.measureText((cur+word).trimEnd()).width<=w){cur+=word;continue}if(cur.trim()){out.push(cur.trimEnd());cur=''}
     while(x.measureText(word.trimEnd()).width>w){const ch=[...word];let n=1;while(n<ch.length&&x.measureText(ch.slice(0,n+1).join('')).width<=w)n++;out.push(ch.slice(0,n).join(''));word=ch.slice(n).join('')}cur+=word}
   out.push(cur.trimEnd())}return out};
-const makeReport=async list=>{const P=44,IN=RW-2*P,G=16,m=document.createElement('canvas').getContext('2d');let miss=0;
+const makeReport=async list=>{const P=44,IN=RW-2*P,G=16,m=document.createElement('canvas').getContext('2d'),bad=new Map();
   const text=(t,font,color,lh)=>{m.font=font;return wrap(m,t,IN).map(s=>({h:lh,s,font,color}))};
   // rows of one car, each drawn whole
-  const car=async e=>{const rows=[{h:26},...text(e.plate,`700 64px ${MONO}`,'#141619',78)];
+  const car=async e=>{const rows=[{h:26},...text(e.plate,`700 64px ${MONO}`,'#141619',78)];if(hasT(e.time))Object.assign(rows.at(-1),{t:fmtT(e.time),tx:P+m.measureText(rows.at(-1).s).width+24});
     const st=stOf(e).map(s=>(s[1]+' '+s[2]).replaceAll(' ','\u00a0')).join('   ');if(st)rows.push(...text(st,`500 44px ${SANS}`,'#33383f',62));
     if(e.note)rows.push({h:8},...text(e.note,`400 44px ${SANS}`,'#141619',60));
-    const im=[];for(const id of e.pics||[])try{if(!okId(id))throw 0;const b=await loadPic(id);im.push([id,b.width/b.height]);b.close?.()}catch{miss++}
+    const im=[];for(const id of e.pics||[])try{if(!okId(id))throw 0;const b=await loadPic(id);im.push([id,b.width/b.height]);b.close?.()}catch{bad.set(e.id,(bad.get(e.id)||0)+1)}
     if(im.length)rows.push({h:16});
     for(let i=0;i<im.length;){const two=im.slice(i,i===0&&im.length%2?1:i+2),h=Math.min(im.length>1?760:860,(IN-G*(two.length-1))/two.reduce((a,b)=>a+b[1],0));let x=P;
       rows.push({h:h+G,im:two.map(([id,r])=>{const o=[id,x,r*h,h];x+=r*h+G;return o})});i+=two.length}
@@ -193,20 +226,21 @@ const makeReport=async list=>{const P=44,IN=RW-2*P,G=16,m=document.createElement
       for(const r of rows){if(y+r.h>RH-P){turn();for(const t of text(e.plate+' (more)',`700 44px ${MONO}`,'#4d545e',64))put(t)}put(r)}}}
   const out=[];
   for(const p of pages){const end=p.at(-1),c=document.createElement('canvas');c.width=RW;c.height=Math.ceil(end.y+end.h+P/2);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.textBaseline='middle';
-    for(const r of p){if(r.line){x.fillStyle='#c9ced6';x.fillRect(P,r.y,IN,3)}if(r.s){x.font=r.font;x.fillStyle=r.color;x.fillText(r.s,P,r.y+r.h/2)}
+    for(const r of p){if(r.line){x.fillStyle='#c9ced6';x.fillRect(P,r.y,IN,3)}if(r.s){x.font=r.font;x.fillStyle=r.color;x.fillText(r.s,P,r.y+r.h/2)}if(r.t){x.font=`400 38px ${SANS}`;x.fillStyle='#5d636c';x.fillText(r.t,r.tx,r.y+r.h/2+4)}
       for(const[id,X,w,h]of r.im||[]){const b=await loadPic(id);x.drawImage(b,X,r.y,w,h);b.close?.()}}
     const blob=t=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(),t,.88));out.push({png:await blob('image/png'),jpg:await blob('image/jpeg')});c.width=c.height=0}
-  return{out,miss}};
+  return{out,bad}};
 const copyName=()=>{const n=sheet.png.length;$('shc').textContent=n>1?`Copy ${sheet.at+1} of ${n}`:'Copy picture'};
 $('scr').onclick=async()=>{const p=picked(),run=++shRun;sheet=null;shOpen('Full report','Putting the report together');
-  try{const{out,miss}=await makeReport(p);if(run!==shRun||!$('sh').open)return;const n=out.length;
-    sheet={files:out.map((o,i)=>new File([o.jpg],`car-audit-report-${p[0].day}${n>1?'-'+(i+1):''}.jpg`,{type:'image/jpeg'})),png:out.map(o=>o.png),at:0,list:p};copyName();
+  try{const{out,bad}=await makeReport(p),miss=[...bad.values()].reduce((a,b)=>a+b,0),pl=p.filter(e=>bad.has(e.id)).map(e=>e.plate);if(run!==shRun||!$('sh').open)return;const n=out.length;
+    sheet={files:out.map((o,i)=>new File([o.jpg],`car-audit-report-${p[0].day}${n>1?'-'+(i+1):''}.jpg`,{type:'image/jpeg'})),png:out.map(o=>o.png),at:0,list:p.filter(e=>!bad.has(e.id)),miss};copyName();
+    $('shw').hidden=!miss;$('shw').textContent=miss?`${miss===1?'1 photo':miss+' photos'} couldn't be loaded, so this report is missing ${miss===1?'it':'them'}: ${pl.slice(0,3).join(', ')}${pl.length>3?` and ${pl.length-3} more`:''}. ${pl.length===1?"That car won't":"Those cars won't"} be marked as copied.`:'';
     out.forEach((o,i)=>{const im=new Image(),u=URL.createObjectURL(o.jpg);shUrls.push(u);im.src=u;im.alt=n>1?`Report, picture ${i+1} of ${n}`:'Report with every picked car';$('shl').append(im)});$('shl').scrollTop=0;
     $('shl').hidden=$('shb').hidden=false;const can=canSend(sheet.files);$('shs').hidden=!can;$('shb').style.gridTemplateColumns=can?'':'1fr';
-    $('shm').textContent=(miss?`${miss} ${miss===1?'photo':'photos'} couldn't be loaded. `:'')+(n>1?`${p.length} cars in ${n} pictures, so the text stays easy to read.${can?' Share sends them all together.':''}`:`${p.length===1?'1 car':'All '+p.length+' cars'} in one picture. You can also press and hold it to copy.`)}
+    $('shm').textContent=(n>1?`${p.length} cars in ${n} pictures, so the text stays easy to read.${can?' Share sends them all together.':''}`:`${p.length===1?'1 car':'All '+p.length+' cars'} in one picture. You can also press and hold it to copy.`)}
   catch{if(run===shRun)$('shm').textContent="Couldn't put the report together. Try fewer cars, or use Copy text."}};
 // sent: the window and the picker close by themselves
-const shDone=(s,t)=>{if(s!==sheet)return mark(s.list);$('sh').close();sel=null;mark(s.list);toast(t)};
+const shDone=(s,t)=>{if(s!==sheet)return mark(s.list);$('sh').close();sel=null;mark(s.list);toast(t+(s.miss?` without ${s.miss===1?'1 photo':s.miss+' photos'}`:''))};
 $('shc').onclick=()=>{const s=sheet,no=()=>$('shm').textContent="This phone didn't allow copying. Press and hold the picture instead.";
   try{navigator.clipboard.write([new ClipboardItem({'image/png':s.png[s.at]})]).then(()=>{if(s!==sheet)return;const n=s.png.length,k=s.at+1;if(k<n){s.at=k;copyName();$('shm').textContent=`Picture ${k} of ${n} copied. Paste it, then come back and copy ${k+1} of ${n}.`;$('shl').children[k]?.scrollIntoView({block:'nearest'});return}
     shDone(s,'Report copied')},no)}catch{no()}};
@@ -228,18 +262,18 @@ const makeBackup=async()=>{bkFile=null;$('bks').disabled=true;$('bksz').textCont
     bkFile=!canSend(f)&&canSend(t)?t:f;const n=need.size-miss;$('bks').disabled=!all.size;
     $('bksz').textContent=all.size?`${all.size} ${all.size===1?'car':'cars'} and ${n} ${n===1?'photo':'photos'}, ${Math.max(.1,bkFile.size/1048576).toFixed(1)} MB.${miss?` ${miss} photos are missing.`:''}`:'Nothing to back up yet.'}
   catch{$('bksz').textContent="Couldn't make the backup. Close the app, open it and try again."}};
-$('bks').onclick=()=>{if(!bkFile)return;const done=()=>{setKv('backup',Date.now()).then(draw,()=>{});bkSay('Done. Open the Files app and check that the backup is under On My iPhone.')};
-  if(canSend(bkFile))return navigator.share({files:[bkFile]}).then(done,e=>bkSay(e?.name==='AbortError'?'Not saved yet.':"Couldn't open the share screen. Try again."));
+$('bks').onclick=()=>{if(!bkFile)return;const done=()=>{setKv('backup',Date.now()).then(draw,()=>{});bkSay('Backup exported. Open the Files app and check that it is under On My iPhone.')};
+  if(canSend(bkFile))return navigator.share({files:[bkFile]}).then(done,e=>bkSay(e?.name==='AbortError'?'Not exported yet.':"Couldn't open the share screen. Try again."));
   const a=document.createElement('a');a.href=URL.createObjectURL(bkFile);a.download=bkFile.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);done()};
 $('bkr').onclick=()=>{$('bkf').value='';$('bkf').click()};
 $('bkf').onchange=async e=>{const f=e.target.files[0];if(!f)return;bkSay('Reading the backup');
   try{const L=(await f.text()).split('\n').filter(Boolean).map(x=>JSON.parse(x)),h=L[0],end=L.at(-1);
     if(h?.app!=='car-audit-log'||h.v!==1){bkSay("That isn't a backup from this app.");return}
     const es=L.filter(x=>x.e).map(x=>x.e).filter(x=>okId(x.id)&&okDay(x.day)&&typeof x.plate==='string');if(typeof end.end!=='number'||end.end!==L.filter(x=>x.e).length){bkSay('That backup file is cut off, so nothing was changed.');return}
-    const ps=L.filter(x=>x.p&&okId(x.p)),fresh=es.filter(x=>!all.has(x.id)||(x.updated||0)>(all.get(x.id).updated||0));
+    const ps=L.filter(x=>x.p&&okId(x.p)&&x.full).map(x=>({id:x.p,v:{type:/^image\/(jpeg|png|webp)$/.test(x.type)?x.type:'image/jpeg',full:unb64(x.full),thumb:x.thumb?unb64(x.thumb):null,made:Date.now()}})),have=new Set([...ps.map(x=>x.id),...await keysOf('pics')]),gone=es.map(e=>[e.plate,(e.pics||[]).filter(i=>!have.has(i)).length]).filter(x=>x[1]),gn=gone.reduce((a,x)=>a+x[1],0),fresh=es.filter(x=>!all.has(x.id)||(x.updated||0)>(all.get(x.id).updated||0));
     const links={...h.links,...kv.links,cars:{...h.links?.cars,...kv.links.cars}};
-    await tx(['entries','pics','kv'],'readwrite',t=>{for(const x of ps)t.objectStore('pics').put({type:/^image\/(jpeg|png|webp)$/.test(x.type)?x.type:'image/jpeg',full:unb64(x.full),thumb:x.thumb?unb64(x.thumb):null,made:Date.now()},x.p);for(const x of fresh)t.objectStore('entries').put(x,x.id);t.objectStore('kv').put(links,'links')});
-    protect();await load();draw();$('lk').value=kv.links.search||'';bkSay(`Loaded ${fresh.length} ${fresh.length===1?'car':'cars'}, photos included.${es.length>fresh.length?` ${es.length-fresh.length} were already here.`:''}`);makeBackup()}
+    await tx(['entries','pics','kv'],'readwrite',t=>{for(const x of ps)t.objectStore('pics').put(x.v,x.id);for(const x of fresh)t.objectStore('entries').put(x,x.id);t.objectStore('kv').put(links,'links')});
+    protect();await load();draw();$('lk').value=kv.links.search||'';bkSay(`Loaded ${fresh.length} ${fresh.length===1?'car':'cars'}${gn?`, but ${gn===1?'1 photo is':gn+' photos are'} missing from that backup: ${gone.slice(0,3).map(x=>x[0]).join(', ')}${gone.length>3?` and ${gone.length-3} more`:''}`:', photos included'}.${es.length>fresh.length?` ${es.length-fresh.length} were already here.`:''}`);makeBackup()}
   catch(x){bkSay(x?.name==='QuotaExceededError'?'Not enough space on this phone, so nothing was changed.':"That file couldn't be read, so nothing was changed.")}};
 $('nudgex').onclick=()=>{store.set('audit-later',Date.now()+864e5);draw()};$('nudgeb').onclick=()=>$('setb').click();
 $('setb').onclick=async()=>{$('lk').value=kv.links.search||'';$('lkmsg').textContent='';bkSay('');$('set').showModal();makeBackup();
@@ -269,12 +303,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView();
 (async()=>{
   const home=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   $('inst').hidden=home||!/iPhone|iPad|iPod/.test(navigator.userAgent);
-  draft={...blank(),...store.get('audit-draft',{}),up:0,perr:''};draft.pics=(draft.pics||[]).filter(okId);draft.status=statusOf(draft);
+  draft=back({...blank(),...store.get('audit-draft',{})});draft.pics=(draft.pics||[]).filter(okId);draft.status=statusOf(draft);
   const v=store.get('audit-view',null),fresh=v&&Date.now()-v.t<36e5;
   if(fresh){filter=Array.isArray(v.filter)?v.filter:v.filter&&v.filter!=='all'?[v.filter]:[];$('q').value=v.q||'';dayF=okDay(v.dayF)?v.dayF:'';shownDays=v.shownDays||30;sel=Array.isArray(v.sel)?new Set(v.sel):null;viewY=v.y||null}
   form();draw();
   try{await load()}catch{say("This phone won't let the app save. Private browsing does that. Open it from the home screen icon.");return}
-  if(fresh&&v.ed?.from&&all.has(v.ed.id)&&v.f){openEd({...v.ed,status:statusOf(v.ed),from:all.get(v.ed.id),up:0,perr:''});$('enote').value=v.f.note;$('eplate').value=v.f.plate;$('eday').value=v.f.day;$('etime').value=v.f.time;$('elink').value=v.f.link;grow($('enote'))}
+  if(fresh&&v.ed?.from&&all.has(v.ed.id)&&v.f){openEd({...back(v.ed),status:statusOf(v.ed),from:all.get(v.ed.id)});$('enote').value=v.f.note;$('eplate').value=v.f.plate;$('eday').value=v.f.day;$('etime').value=v.f.time;$('elink').value=v.f.link;grow($('enote'))}
   draw();sweep().catch(()=>{});
   navigator.serviceWorker?.register('sw.js').catch(()=>{});
 })();

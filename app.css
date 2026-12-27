@@ -85,7 +85,7 @@ dialog::backdrop{background:#000a}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .in .st{background:var(--panel);color:var(--ink)}.in .st[aria-pressed=true]{background:color-mix(in srgb,var(--t) 22%,var(--bg));color:var(--ink)}
 .alt{background:var(--panel);min-height:50px}.main{background:var(--act);color:var(--acti);min-height:52px;font-weight:600}
-.del,#emsg{color:var(--badt)}#emsg:empty{display:none}
+.del,#emsg{color:var(--badt)}#emsg:empty,#ednote:empty{display:none}#ednote{font-size:15px}#keep{margin:10px 0 0;font-size:14px;color:#f2c879}
 #shl{max-height:52dvh;overflow:auto;background:var(--panel);border-radius:8px;padding:8px}#shl img{width:100%;display:block;border-radius:3px}#shl img+img{margin-top:10px}
 #shm{color:var(--soft);font-size:15px}
 #big{background:#000;border-radius:0;width:100%;height:100dvh;max-height:100dvh;margin:0}
