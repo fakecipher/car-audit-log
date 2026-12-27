@@ -21,7 +21,7 @@ const stOf=e=>{const k=statusOf(e);return ST.filter(s=>k.includes(s[0]))};
 const flip=(list,k)=>list.includes(k)?list.filter(x=>x!==k):[...list.filter(x=>!ST.find(s=>s[0]===k)[4].includes(x)),k];
 const web=u=>{try{const x=new URL(u);return x.protocol==='https:'?x:null}catch{return null}};
 
-let db=null, all=new Map(), kv={links:{},backup:0}, ready=false, filter='all', shownDays=30, sel=null, undoFn=null, toastT=0, picTarget='add';
+let db=null, all=new Map(), kv={links:{},backup:0}, ready=false, filter=[], shownDays=30, sel=null, undoFn=null, toastT=0, picTarget='add';
 const blank=()=>({plate:'',status:[],note:'',timeOpen:false,day:'',time:'',pics:[]});
 let draft=blank(), ed=null;
 
@@ -62,16 +62,16 @@ const tagHTML=e=>{const p=clean(e.plate),g=!sel&&p&&goTo(p);if(!g)return`<span c
   return`<a class="tag${g[1]?' cp':''}" target="_blank" rel="noopener noreferrer" href="${esc(g[0])}"${g[1]?` data-cp="${esc(p)}"`:''} aria-label="${esc(e.plate)}, ${g[1]?'copy the plate and open the search page':'open the car'}">${esc(e.plate)}${ic(g[1]?'copy':'go')}</a>`};
 const rowHTML=e=>{const t=sel?'label':'div';return`<${t} class="row${sel?' sel':''}">${sel?`<input type="checkbox" data-sel="${esc(e.id)}"${sel.has(e.id)?' checked':''} aria-label="Pick ${esc(e.plate)}">`:''}<div class="id">${tagHTML(e)}<time>${fmtT(e.time)}${e.copied?', copied':''}</time>${!sel&&kv.links.search&&!carLink(clean(e.plate))?`<button type="button" class="add" data-link="${esc(e.id)}">Add link</button>`:''}</div>${sel?'':`<button type="button" class="edit" data-edit="${esc(e.id)}" aria-label="Edit ${esc(e.plate)}">${ic('edit')}</button>`}<div class="chips">${stOf(e).map(s=>`<span class="chip ${s[3]}">${s[1]} ${s[2]}</span>`).join('')}</div>${e.note?`<p class="note">${esc(e.note)}</p>`:''}${e.pics?.length?`<div class="pics">${e.pics.map(p=>picHTML(p,sel)).join('')}</div>`:''}</${t}>`};
 let segNow='', viewY=null;
-const hits=list=>{const q=clean($('q').value);return list.filter(e=>(!q||clean(e.plate).includes(q))&&(filter==='all'||statusOf(e).includes(filter)))};
+const hits=list=>{const q=clean($('q').value);return list.filter(e=>(!q||clean(e.plate).includes(q))&&(!filter.length||statusOf(e).some(k=>filter.includes(k))))};
 const draw=()=>{const list=rows(),q=clean($('q').value),td=dayOf(new Date());
-  const used=ST.filter(s=>list.some(e=>statusOf(e).includes(s[0])));if(ready&&filter!=='all'&&!used.some(s=>s[0]===filter))filter='all';
-  const seg=used.length?[['all','','All'],...used].map(s=>`<button type="button" data-f="${s[0]}" aria-pressed="${filter===s[0]}">${s[1]} ${s[2]}</button>`).join(''):'';
+  const used=ST.filter(s=>list.some(e=>statusOf(e).includes(s[0])));if(ready)filter=filter.filter(f=>used.some(s=>s[0]===f));
+  const seg=used.length?[['all','','All'],...used].map(s=>`<button type="button" data-f="${s[0]}" aria-pressed="${s[0]==='all'?!filter.length:filter.includes(s[0])}">${s[1]} ${s[2]}</button>`).join(''):'';
   if(seg!==segNow)$('seg').innerHTML=segNow=seg;
   const nt=list.filter(e=>e.day===td).length;$('today').textContent=longD(td)+(nt?`, ${nt} ${nt===1?'car':'cars'}`:'');
   const hit=hits(list),days=[...new Set(hit.map(e=>e.day))],show=days.slice(0,shownDays);
   $('older').hidden=days.length<=shownDays;seen.disconnect();
   $('list').innerHTML=show.length?show.map(d=>{const r=hit.filter(e=>e.day===d);
-    return`<section><div class="day"><h2>${esc(fmtD(d))}</h2><p>${r.length} ${r.length===1?'car':'cars'}</p>${sel?'':`<button type="button" data-copy="${esc(d)}">Pick and copy</button>`}</div>${r.map(rowHTML).join('')}</section>`}).join('')
+    return`<section><div class="day"><h2>${esc(fmtD(d))}</h2><p>${r.length} ${r.length===1?'car':'cars'}</p>${sel?`<button type="button" data-dayp="${esc(d)}">Select day</button>`:`<button type="button" data-copy="${esc(d)}">Pick and copy</button>`}</div>${r.map(rowHTML).join('')}</section>`}).join('')
     :`<p class="empty">${!ready?'Opening your log':q?'No car with '+esc(q)+' in the plate.':'No cars yet. Type a plate above, pick a status, then tap Save.'}</p>`;
   hydrate($('list'));hydrate($('pics'));
   $('where').textContent='This app keeps your log on this phone. Last backup: '+(kv.backup?fmtD(dayOf(new Date(kv.backup))).toLowerCase().replace(/^\w{3},.*/,()=>longD(dayOf(new Date(kv.backup)))):'never')+'.';
@@ -106,7 +106,7 @@ const add=async()=>{const p=clean(draft.plate);if(saving)return;
   const n=new Date(),id=newId('e'),custom=draft.timeOpen&&okDay(draft.day),old=draft;saving=true;protect();
   try{await put(id,{plate:p,status:ST.map(s=>s[0]).filter(k=>old.status.includes(k)),note:old.note.trim(),day:custom?draft.day:dayOf(n),time:custom?draft.time:timeOf(n),pics:old.pics,created:+n,updated:+n})}
   catch{scrollTo(0,0);return}finally{saving=false}
-  draft=blank();form();document.activeElement?.blur();$('q').value='';filter='all';draw();
+  draft=blank();form();document.activeElement?.blur();$('q').value='';filter=[];draw();
   toast(p+' saved',async()=>{if(!draft.plate&&!draft.pics.length&&!draft.up){draft=old;form()}await put(id,null);tidy(old.pics)})};
 $('plate').oninput=e=>{draft.plate=e.target.value.toUpperCase();fit();saveDraft();wait();hint()};
 $('plate').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
@@ -146,15 +146,18 @@ $('edel').onclick=async()=>{const o=ed.from;try{await put(o.id,null)}catch{retur
 
 /* pick and copy */
 const picked=(list=rows())=>sel?list.filter(e=>sel.has(e.id)).reverse():[];
-const bar=list=>{$('sbar').hidden=!sel;if(!sel)return;const p=picked(list);
-  $('scount').textContent=p.length?`${p.length} picked`:'Tap cars to pick';$('sct').disabled=$('scr').disabled=!p.length};
+const scope=(list=rows())=>{const h=hits(list),d=[...new Set(picked(list).map(e=>e.day))],one=d.length?d:[h[0]?.day];return h.filter(e=>one.includes(e.day))};
+const bar=list=>{$('sbar').hidden=!sel;if(!sel)return;const p=picked(list),sc=scope(list),on=!!sc.length&&sc.every(e=>sel.has(e.id));
+  $('sall').dataset.s=on?'all':p.length?'some':'none';$('sallt').textContent=on?'Clear all':'Select all';
+  $('list').querySelectorAll('[data-dayp]').forEach(b=>{const c=[...b.closest('section').querySelectorAll('[data-sel]')],a=c.length&&c.every(i=>i.checked);b.textContent=a?'Clear day':'Select day'});
+  $('scount').textContent=p.length?(p.length<=sc.length?`${p.length} of ${sc.length} picked`:`${p.length} picked`):'Tap cars to pick';$('sct').disabled=$('scr').disabled=!p.length};
 const textOf=list=>{const days=[...new Set(list.map(e=>e.day))],gap=list.some(e=>e.note)?'\n\n':'\n';
   return days.map(d=>`Car audits, ${longD(d)}\n\n`+list.filter(e=>e.day===d).map(e=>`${e.plate}  ${stOf(e).map(s=>s[1]+' '+s[2]).join('  ')}${e.note?'\n'+e.note:''}`).join(gap)).join('\n\n')};
 const mark=list=>put(list.filter(e=>all.has(e.id)).map(e=>[e.id,{...all.get(e.id),copied:Date.now()}])).catch(()=>{});
 const pickDay=d=>{const r=hits(rows()).filter(e=>e.day===d),fresh=r.filter(e=>!e.copied);sel=new Set((fresh.length?fresh:r).map(e=>e.id));$('toast').hidden=true;draw()};
 $('list').onchange=e=>{const i=e.target.dataset.sel;if(i&&sel){e.target.checked?sel.add(i):sel.delete(i);bar(rows())}};
-$('sall').onclick=()=>{const h=hits(rows()),d=[...new Set(picked().map(e=>e.day))],one=d.length?d:[h[0]?.day];h.filter(e=>one.includes(e.day)).forEach(e=>sel.add(e.id));draw()};
-$('snone').onclick=()=>{sel.clear();draw()};$('sx').onclick=()=>{sel=null;draw()};
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-dayp]');if(!b||!sel)return;const ids=[...b.closest('section').querySelectorAll('[data-sel]')].map(i=>i.dataset.sel),on=ids.every(i=>sel.has(i));ids.forEach(i=>on?sel.delete(i):sel.add(i));draw()});
+$('sall').onclick=()=>{const sc=scope();if(sc.length&&sc.every(e=>sel.has(e.id)))sel.clear();else sc.forEach(e=>sel.add(e.id));draw()};$('sx').onclick=()=>{sel=null;draw()};
 $('sct').onclick=()=>{const p=picked(),t=textOf(p);
   const no=()=>{shOpen('Text','Press and hold the text to copy it.');$('shtext').value=t;$('shtext').hidden=false};
   try{navigator.clipboard.writeText(t).then(()=>{sel=null;mark(p);toast('Text copied')},no)}catch{no()}};
@@ -242,7 +245,7 @@ $('set').onclose=()=>{bkFile=null};
 $('setx').onclick=async()=>{const u=$('lk').value.trim();if(u&&!web(u)){$('lkmsg').textContent='That address needs to start with https://';return}if(u!==(kv.links.search||''))try{await setKv('links',{...kv.links,search:u})}catch{return}$('set').close();draw()};
 
 /* list controls */
-$('seg').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;draw()}};
+$('seg').onclick=e=>{const b=e.target.closest('[data-f]');if(b){const f=b.dataset.f;filter=f==='all'?[]:filter.includes(f)?filter.filter(x=>x!==f):[...filter,f];draw()}};
 $('q').oninput=draw;$('older').onclick=()=>{shownDays+=30;draw()};
 $('undo').onclick=()=>{$('toast').hidden=true;const f=undoFn;undoFn=null;Promise.resolve(f?.()).catch(()=>{})};
 // copies inside the tap itself, so it's done before the other page opens
@@ -265,7 +268,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView();
   $('inst').hidden=home||!/iPhone|iPad|iPod/.test(navigator.userAgent);
   draft={...blank(),...store.get('audit-draft',{}),up:0,perr:''};draft.pics=(draft.pics||[]).filter(okId);draft.status=statusOf(draft);
   const v=store.get('audit-view',null),fresh=v&&Date.now()-v.t<36e5;
-  if(fresh){filter=v.filter||'all';$('q').value=v.q||'';shownDays=v.shownDays||30;sel=Array.isArray(v.sel)?new Set(v.sel):null;viewY=v.y||null}
+  if(fresh){filter=Array.isArray(v.filter)?v.filter:v.filter&&v.filter!=='all'?[v.filter]:[];$('q').value=v.q||'';shownDays=v.shownDays||30;sel=Array.isArray(v.sel)?new Set(v.sel):null;viewY=v.y||null}
   form();draw();
   try{await load()}catch{say("This phone won't let the app save. Private browsing does that. Open it from the home screen icon.");return}
   if(fresh&&v.ed?.from&&all.has(v.ed.id)&&v.f){openEd({...v.ed,status:statusOf(v.ed),from:all.get(v.ed.id),up:0,perr:''});$('enote').value=v.f.note;$('eplate').value=v.f.plate;$('eday').value=v.f.day;$('etime').value=v.f.time;$('elink').value=v.f.link;grow($('enote'))}
