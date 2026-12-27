@@ -2,6 +2,7 @@
 
 A small car audit log for your phone. Type a plate, pick a status, add a note and photos, tap Save.
 
+- To send your cars to someone, tap **Pick and copy**, pick cars, then **Copy text**, **Photos**, or **Full report** for a picture with every picked car, its statuses, note and photos.
 - The app keeps everything you log on your phone. There is no sign-in and no server that receives it.
 - If iCloud Backup is on, expect Apple's own backup of the phone to include the log. Check it in the iPhone's Settings: your name, **iCloud**, **iCloud Backup**.
 - It works with no signal once it's on your home screen.

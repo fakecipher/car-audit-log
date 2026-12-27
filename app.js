@@ -3,8 +3,8 @@
 // Everything lives in this phone's own storage (IndexedDB). The page has no server to send it to,
 // and its security policy (connect-src 'none') stops it from sending anything.
 // key, emoji, name, tone, keys it can't stand beside
-const ST=[['good','👍','Good','ok',['nogood','notready']],['ready','✅','Member ready','ok',['nogood','notready']],['look','👀','Needs a look','info',[]],['damage','💥','Damage','bad',[]],
-['needs','🧰','Needs something','warn',[]],['shop','🔧','Shop','warn',[]],['notready','⏳','Not ready','warn',['good','ready']],['nogood','👎','No good','bad',['good','ready']]];
+const ST=[['good','👍','Good','ok',['nogood','notready']],['look','👀','Needs a look','info',[]],['damage','💥','Damage','bad',[]],
+['needs','🧰','Needs something','warn',[]],['shop','🔧','Shop','warn',[]],['notready','⏳','Not ready','warn',['good']],['nogood','👎','No good','bad',['good']]];
 const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`, two=n=>String(n).padStart(2,'0');
 const clean=s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -15,7 +15,8 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 const fmtT=t=>{if(!/^\d\d:\d\d/.test(t||''))return'No time';const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' AM':' PM')};
 const longD=d=>{const[a,b,c]=d.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',...(a!==new Date().getFullYear()&&{year:'numeric'})})};
 const fmtD=d=>{const n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);return d===dayOf(n)?'Today':d===dayOf(y)?'Yesterday':longD(d)};
-const statusOf=e=>ST.filter(s=>Array.isArray(e.status)&&e.status.includes(s[0])).map(s=>s[0]);
+// 'ready' (Member ready) was merged into Good
+const statusOf=e=>ST.filter(s=>Array.isArray(e.status)&&(e.status.includes(s[0])||s[0]==='good'&&e.status.includes('ready'))).map(s=>s[0]);
 const stOf=e=>{const k=statusOf(e);return ST.filter(s=>k.includes(s[0]))};
 const flip=(list,k)=>list.includes(k)?list.filter(x=>x!==k):[...list.filter(x=>!ST.find(s=>s[0]===k)[4].includes(x)),k];
 const web=u=>{try{const x=new URL(u);return x.protocol==='https:'?x:null}catch{return null}};
@@ -146,7 +147,7 @@ $('edel').onclick=async()=>{const o=ed.from;try{await put(o.id,null)}catch{retur
 /* pick and copy */
 const picked=(list=rows())=>sel?list.filter(e=>sel.has(e.id)).reverse():[];
 const bar=list=>{$('sbar').hidden=!sel;if(!sel)return;const p=picked(list),n=p.reduce((a,e)=>a+(e.pics||[]).length,0);
-  $('scount').textContent=p.length?`${p.length} picked`:'Tap cars to pick';$('sct').disabled=!p.length;$('scp').disabled=!n;$('scp').textContent=n?`Photos (${n})`:'No photos'};
+  $('scount').textContent=p.length?`${p.length} picked`:'Tap cars to pick';$('sct').disabled=!p.length;$('scp').disabled=!n;$('scr').disabled=!p.length;$('scp').textContent=n?`Photos (${n})`:'No photos'};
 const textOf=list=>{const days=[...new Set(list.map(e=>e.day))],gap=list.some(e=>e.note)?'\n\n':'\n';
   return days.map(d=>`Car audits, ${longD(d)}\n\n`+list.filter(e=>e.day===d).map(e=>`${e.plate}  ${stOf(e).map(s=>s[1]+' '+s[2]).join('  ')}${e.note?'\n'+e.note:''}`).join(gap)).join('\n\n')};
 const mark=list=>put(list.filter(e=>all.has(e.id)).map(e=>[e.id,{...all.get(e.id),copied:Date.now()}])).catch(()=>{});
@@ -159,8 +160,8 @@ $('sct').onclick=()=>{const p=picked(),t=textOf(p),n=p.some(e=>e.pics?.length);
   try{navigator.clipboard.writeText(t).then(()=>{if(!n)sel=null;mark(p);toast(n?'Text copied. Photos are next.':'Text copied')},no)}catch{no()}};
 
 // every picked photo on one picture, under its plate and statuses
-let sheet=null, shUrl='', shRun=0;
-const shOpen=(h,m)=>{$('shh').textContent=h;$('shm').textContent=m;$('shi').hidden=$('shb').hidden=$('shtext').hidden=true;if(!$('sh').open)$('sh').showModal()};
+let sheet=null, shUrl='', shRun=0;const shUrls=[];
+const shOpen=(h,m)=>{$('shh').textContent=h;$('shm').textContent=m;$('shi').hidden=$('shl').hidden=$('shb').hidden=$('shtext').hidden=true;$('shl').replaceChildren();shUrls.splice(0).forEach(u=>URL.revokeObjectURL(u));if(!$('sh').open)$('sh').showModal()};
 const loadPic=async id=>{const p=await read('pics',id);return createImageBitmap(new Blob([p.full],{type:p.type}))};
 const makeSheet=async list=>{const cars=[];let miss=0;
   for(const e of list){const im=[];for(const id of(e.pics||[]).filter(okId))try{im.push(await loadPic(id))}catch{miss++}if(im.length)cars.push({e,im})}
@@ -177,15 +178,54 @@ const makeSheet=async list=>{const cars=[];let miss=0;
   for(const[b,X,Y,w,h]of l.boxes)x.drawImage(b,X,Y,w,h);
   const blob=t=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(),t,.88));
   return{png:await blob('image/png'),jpg:await blob('image/jpeg'),miss}};
-const canSend=f=>{try{return!!navigator.canShare?.({files:[f]})}catch{return false}};
+const canSend=f=>{try{return!!navigator.canShare?.({files:Array.isArray(f)?f:[f]})}catch{return false}};
 $('scp').onclick=async()=>{const p=picked().filter(e=>e.pics?.length),run=++shRun;sheet=null;shOpen('Photos','Putting the photos together');
-  try{const s=await makeSheet(p);if(run!==shRun||!$('sh').open)return;const file=new File([s.jpg],`car-audits-${p[0].day}.jpg`,{type:'image/jpeg'});sheet={...s,list:p,file};URL.revokeObjectURL(shUrl);$('shi').src=shUrl=URL.createObjectURL(s.jpg);
-    $('shi').hidden=$('shb').hidden=false;const can=canSend(file);$('shs').hidden=!can;$('shb').style.gridTemplateColumns=can?'':'1fr';
+  try{const s=await makeSheet(p);if(run!==shRun||!$('sh').open)return;const file=new File([s.jpg],`car-audits-${p[0].day}.jpg`,{type:'image/jpeg'});sheet={files:[file],png:[s.png],at:0,what:'Photos',list:p};$('shc').textContent='Copy photos';URL.revokeObjectURL(shUrl);$('shi').src=shUrl=URL.createObjectURL(s.jpg);
+    $('shi').hidden=$('shb').hidden=false;const can=canSend([file]);$('shs').hidden=!can;$('shb').style.gridTemplateColumns=can?'':'1fr';
     $('shm').textContent=(s.miss?`${s.miss} couldn't be loaded. `:'')+'All in one picture. You can also press and hold it to copy.'}
   catch{if(run===shRun)$('shm').textContent="Couldn't put the photos together. Open each one from the log and press and hold it to copy."}};
-$('shc').onclick=()=>{const no=()=>$('shm').textContent="This phone didn't allow copying. Press and hold the picture instead.";
-  try{navigator.clipboard.write([new ClipboardItem({'image/png':sheet.png})]).then(()=>{mark(sheet.list);$('shm').textContent='Photos copied. Paste them into your message.'},no)}catch{no()}};
-$('shs').onclick=()=>navigator.share({files:[sheet.file]}).then(()=>{mark(sheet.list);$('shm').textContent='Photos shared.'},e=>{$('shm').textContent=e?.name==='AbortError'?'Not shared.':"Couldn't share from here. Press and hold the picture instead."});
+// the whole pick on a picture: day, plate, statuses, note, that car's photos. Text never shrinks: a long pick goes on to another picture
+const RW=1200, RH=10000, SANS='-apple-system,system-ui,sans-serif', MONO='ui-monospace,Menlo,monospace';
+const wrap=(x,t,w)=>{const out=[];for(const line of t.split(/\r?\n/)){let cur='';
+  for(let word of line.match(/[^ \t]+[ \t]*|[ \t]+/g)||[]){if(x.measureText((cur+word).trimEnd()).width<=w){cur+=word;continue}if(cur.trim()){out.push(cur.trimEnd());cur=''}
+    while(x.measureText(word.trimEnd()).width>w){const ch=[...word];let n=1;while(n<ch.length&&x.measureText(ch.slice(0,n+1).join('')).width<=w)n++;out.push(ch.slice(0,n).join(''));word=ch.slice(n).join('')}cur+=word}
+  out.push(cur.trimEnd())}return out};
+const makeReport=async list=>{const P=44,IN=RW-2*P,G=16,m=document.createElement('canvas').getContext('2d');let miss=0;
+  const text=(t,font,color,lh)=>{m.font=font;return wrap(m,t,IN).map(s=>({h:lh,s,font,color}))};
+  // rows of one car, each drawn whole
+  const car=async e=>{const rows=[{h:26},...text(e.plate,`700 64px ${MONO}`,'#141619',78)];
+    const st=stOf(e).map(s=>(s[1]+' '+s[2]).replaceAll(' ','\u00a0')).join('   ');if(st)rows.push(...text(st,`500 44px ${SANS}`,'#33383f',62));
+    if(e.note)rows.push({h:8},...text(e.note,`400 44px ${SANS}`,'#141619',60));
+    const im=[];for(const id of e.pics||[])try{if(!okId(id))throw 0;const b=await loadPic(id);im.push([id,b.width/b.height]);b.close?.()}catch{miss++}
+    if(im.length)rows.push({h:16});
+    for(let i=0;i<im.length;){const two=im.slice(i,i===0&&im.length%2?1:i+2),h=Math.min(im.length>1?760:860,(IN-G*(two.length-1))/two.reduce((a,b)=>a+b[1],0));let x=P;
+      rows.push({h:h+G,im:two.map(([id,r])=>{const o=[id,x,r*h,h];x+=r*h+G;return o})});i+=two.length}
+    rows.push({h:26});return rows};
+  const pages=[];let pg=null,y=0,day='';
+  const turn=()=>{pg=[];pages.push(pg);y=P;head()},put=r=>{pg.push({...r,y});y+=r.h},head=()=>{for(const r of text('Car audits, '+longD(day),`700 54px ${SANS}`,'#141619',72))put(r);put({h:18})};
+  for(const d of[...new Set(list.map(e=>e.day))]){day=d;let first=true;
+    for(const e of list.filter(e=>e.day===d)){const rows=await car(e),H=rows.reduce((a,r)=>a+r.h,0);
+      if(!pg)turn();else if(first){if(y+40+90+H>RH-P&&H<RH-P-200)turn();else{y+=40;head()}}else if(y+H>RH-P&&y>P+90&&H<RH-P-200)turn();
+      first=false;put({h:0,line:true});
+      for(const r of rows){if(y+r.h>RH-P){turn();for(const t of text(e.plate+' (more)',`700 44px ${MONO}`,'#4d545e',64))put(t)}put(r)}}}
+  const out=[];
+  for(const p of pages){const end=p.at(-1),c=document.createElement('canvas');c.width=RW;c.height=Math.ceil(end.y+end.h+P/2);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.textBaseline='middle';
+    for(const r of p){if(r.line){x.fillStyle='#c9ced6';x.fillRect(P,r.y,IN,3)}if(r.s){x.font=r.font;x.fillStyle=r.color;x.fillText(r.s,P,r.y+r.h/2)}
+      for(const[id,X,w,h]of r.im||[]){const b=await loadPic(id);x.drawImage(b,X,r.y,w,h);b.close?.()}}
+    const blob=t=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(),t,.88));out.push({png:await blob('image/png'),jpg:await blob('image/jpeg')});c.width=c.height=0}
+  return{out,miss}};
+const copyName=()=>{const n=sheet.png.length;$('shc').textContent=n>1?`Copy ${sheet.at+1} of ${n}`:'Copy picture'};
+$('scr').onclick=async()=>{const p=picked(),run=++shRun;sheet=null;shOpen('Full report','Putting the report together');
+  try{const{out,miss}=await makeReport(p);if(run!==shRun||!$('sh').open)return;const n=out.length;
+    sheet={files:out.map((o,i)=>new File([o.jpg],`car-audit-report-${p[0].day}${n>1?'-'+(i+1):''}.jpg`,{type:'image/jpeg'})),png:out.map(o=>o.png),at:0,what:'Report',list:p};copyName();
+    out.forEach((o,i)=>{const im=new Image(),u=URL.createObjectURL(o.jpg);shUrls.push(u);im.src=u;im.alt=n>1?`Report, picture ${i+1} of ${n}`:'Report with every picked car';$('shl').append(im)});$('shl').scrollTop=0;
+    $('shl').hidden=$('shb').hidden=false;const can=canSend(sheet.files);$('shs').hidden=!can;$('shb').style.gridTemplateColumns=can?'':'1fr';
+    $('shm').textContent=(miss?`${miss} ${miss===1?'photo':'photos'} couldn't be loaded. `:'')+(n>1?`${p.length} cars in ${n} pictures, so the text stays easy to read.${can?' Share sends them all together.':''}`:`${p.length===1?'1 car':'All '+p.length+' cars'} in one picture. You can also press and hold it to copy.`)}
+  catch{if(run===shRun)$('shm').textContent="Couldn't put the report together. Try fewer cars, or use Copy text."}};
+$('shc').onclick=()=>{const s=sheet,no=()=>$('shm').textContent="This phone didn't allow copying. Press and hold the picture instead.";
+  try{navigator.clipboard.write([new ClipboardItem({'image/png':s.png[s.at]})]).then(()=>{if(s!==sheet)return;const n=s.png.length,k=s.at+1;if(k<n){s.at=k;copyName();$('shm').textContent=`Picture ${k} of ${n} copied. Paste it, then come back for the next one.`;$('shl').children[k]?.scrollIntoView({block:'nearest'});return}
+    mark(s.list);if(n>1){s.at=0;copyName()}$('shm').textContent=n>1?`Picture ${n} of ${n} copied. That was the last one.`:s.what==='Photos'?'Photos copied. Paste them into your message.':'Report copied. Paste it into your message.'},no)}catch{no()}};
+$('shs').onclick=()=>{const s=sheet;navigator.share({files:s.files}).then(()=>{mark(s.list);$('shm').textContent=s.what==='Photos'?'Photos shared.':'Report shared.'},e=>{$('shm').textContent=e?.name==='AbortError'?'Not shared.':"Couldn't share from here. Press and hold the picture instead."})};
 $('shx').onclick=()=>$('sh').close();$('sh').onclose=()=>{shRun++};
 
 /* backup: one JSON record per line, photos as base64 */
@@ -249,7 +289,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView();
   if(fresh){filter=v.filter||'all';$('q').value=v.q||'';shownDays=v.shownDays||30;sel=Array.isArray(v.sel)?new Set(v.sel):null;viewY=v.y||null}
   form();draw();
   try{await load()}catch{say("This phone won't let the app save. Private browsing does that. Open it from the home screen icon.");return}
-  if(fresh&&v.ed?.from&&all.has(v.ed.id)&&v.f){openEd({...v.ed,from:all.get(v.ed.id),up:0,perr:''});$('enote').value=v.f.note;$('eplate').value=v.f.plate;$('eday').value=v.f.day;$('etime').value=v.f.time;$('elink').value=v.f.link;grow($('enote'))}
+  if(fresh&&v.ed?.from&&all.has(v.ed.id)&&v.f){openEd({...v.ed,status:statusOf(v.ed),from:all.get(v.ed.id),up:0,perr:''});$('enote').value=v.f.note;$('eplate').value=v.f.plate;$('eday').value=v.f.day;$('etime').value=v.f.time;$('elink').value=v.f.link;grow($('enote'))}
   draw();sweep().catch(()=>{});
   navigator.serviceWorker?.register('sw.js').catch(()=>{});
 })();

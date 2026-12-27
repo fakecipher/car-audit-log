@@ -1,6 +1,6 @@
 // Keeps the app's own files on the phone so it opens with no signal. It never sees or sends any log data.
 // Change V with every new version of the files below.
-const V='audit-app-5',FILES=['./','app.css','app.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const V='audit-app-6',FILES=['./','app.css','app.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('audit-app-')&&x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(registration.scope))return;
