@@ -127,7 +127,7 @@ dialog::backdrop{background:#000a}
 .gone{grid-column:1/-1;margin-top:8px;padding:8px 12px 4px;border-radius:8px;background:color-mix(in srgb,var(--bad) 13%,var(--bg));font-size:15px}.gone p{margin:0}.gone button{color:var(--link);padding:0 14px 0 0;font-size:15px}
 @media(max-width:359px){.st,.st[aria-pressed=true]{letter-spacing:-.035em;font-weight:500}.st[aria-pressed=true]{font-weight:600}}
 .lab{margin:5px 0 3px;font-size:14px;color:#a5abb5}.in .lab{margin:4px 0 -6px;color:var(--soft);font-weight:500}
-/* the gas card: a small plastic card with a gold chip, faded and dashed while it has no number */
+/* the gas card: a small plastic card with a gold chip, faded while it has no number */
 .card,.in .card{display:block;position:relative;width:100%;max-width:480px;height:54px;margin:6px auto 0;border-radius:12px;cursor:text;overflow:hidden;color:#fff;font-size:12.500px;line-height:1.2;font-weight:500;background:linear-gradient(112deg,#fff0 38%,#ffffff24 47%,#ffffff0a 56%,#fff0 57%),radial-gradient(circle at 88% 130%,#1c8a6c 0 34%,#0000 35%),radial-gradient(circle at 74% 150%,#17785f 0 44%,#0000 45%),linear-gradient(115deg,#0b4a45,#12705d);box-shadow:inset 0 1px 0 #ffffff59,inset 0 -1.5px 1px #0006,0 1px 1px #000a,0 5px 10px -2px #000b}
 .in .card{margin:0 auto}
 .card span,.card i,.card svg{position:absolute;pointer-events:none}.card span,.in .card span{left:62px;top:6px;font-size:12.500px;font-weight:500;color:#d9efe8}
@@ -135,7 +135,7 @@ dialog::backdrop{background:#000a}
 .card svg,.in .card svg{right:14px;top:11px;width:32px;height:32px;color:#fff;filter:drop-shadow(0 1px 1px #0006)}
 .card input,.in .card input{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px;background:none;color:#fff;caret-color:#fff;padding:18px 54px 0 62px;font:600 21px/1.2 var(--mono);letter-spacing:.09em;text-shadow:0 1px 0 #0007,0 -.5px 0 #fff6}
 .card input:focus{outline:0}.card:focus-within{box-shadow:inset 0 0 0 3px #6ea6ff,0 5px 10px -2px #000b}
-.card:has(:placeholder-shown){background:#1d2627;box-shadow:none;outline:1.5px dashed #5b6b6c;outline-offset:-1.500px}.card:has(:placeholder-shown):focus-within{outline:0;box-shadow:inset 0 0 0 3px #6ea6ff}
+.card:has(:placeholder-shown){background:#1d2627;box-shadow:none;outline:1.5px solid #5b6b6c;outline-offset:-1.500px}.card:has(:placeholder-shown):focus-within{outline:0;box-shadow:inset 0 0 0 3px #6ea6ff}
 .card:has(:placeholder-shown) i{filter:grayscale(.75);opacity:.5}.card:has(:placeholder-shown) svg{opacity:.55}
 .card input::placeholder{color:#aebcbc;opacity:1;font:400 16px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:0;text-shadow:none}
 /* the time button: what will be saved, and a pencil */
@@ -153,7 +153,7 @@ dialog::backdrop{background:#000a}
 .docs{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;max-width:480px;margin:6px auto 0}.in .docs{margin:0 auto}
 .doc{display:flex;height:54px;border-radius:12px;overflow:hidden;color:#fff;background:linear-gradient(112deg,#fff0 38%,#ffffff1f 47%,#ffffff08 56%,#fff0 57%),linear-gradient(115deg,#1d3a6b,#2b5a9c);box-shadow:inset 0 1px 0 #ffffff59,inset 0 -1.5px 1px #0006,0 1px 1px #000a,0 5px 10px -2px #000b}
 .doc[data-k=reg]{background:linear-gradient(112deg,#fff0 38%,#ffffff1f 47%,#ffffff08 56%,#fff0 57%),linear-gradient(115deg,#45306f,#6a4fa3)}
-.doc[data-s=""],.doc[data-s=none]{background:#1d2229;box-shadow:none;outline:1.5px dashed #5a6472;outline-offset:-1.500px}.doc[data-s=none]{outline-style:solid;outline-color:#3d4550}
+.doc[data-s=""],.doc[data-s=none]{background:#1d2229;box-shadow:none;outline:1.5px solid #5a6472;outline-offset:-1.500px}.doc[data-s=none]{outline-style:solid;outline-color:#3d4550}
 .dd{flex:1;min-height:0;height:100%;flex-direction:column;align-items:flex-start;gap:1px;padding:0 0 0 11px;border-radius:12px 0 0 12px;color:#fff;text-align:left;white-space:nowrap}.dd span{font-size:12.500px;line-height:1.2;color:#dbe4f2}.dd b{font-size:16px;line-height:1.25;font-weight:600}
 .doc[data-s=""] b{font-weight:400;color:#aeb8c6}.doc[data-s=none] .dd{cursor:default}
 .dd:focus-visible{outline-offset:-3px}
