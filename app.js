@@ -1,7 +1,7 @@
 'use strict';
 {
 // Everything lives in this phone's own storage (IndexedDB). The page has no server to send it to,
-// and its security policy (connect-src 'none') stops it from sending anything.
+// and its security policy lets it talk to one address only: openrouter.ai, for the AI mechanic, with nothing but the words typed there.
 // key, emoji, name, tone, keys it can't stand beside
 const ST=[['good','👍','Good','ok',['nogood','notready']],['look','👀','Needs a look','info',[]],['needs','🧰','Needs something','warn',[]],
 ['notready','⏳','Not ready','warn',['good']],['damage','💥','Damage','bad',[]],['shop','🔧','Shop','warn',[]],['nogood','👎','No good','bad',['good']]];
@@ -147,6 +147,7 @@ const hint=(list=rows())=>{if(draft.lost&&draft.ask){$('hint').textContent=`${dr
 
 /* statuses */
 $('sts').innerHTML=$('ests').innerHTML=ST.map(s=>`<button type="button" class="st ${s[3]}" data-s="${s[0]}" aria-pressed="false"><b aria-hidden="true">${s[1]}</b>${s[2]}</button>`).join('');
+$('sts').insertAdjacentHTML('beforeend','<button type="button" id="mechb" aria-haspopup="dialog"><b aria-hidden="true">🧑‍🔧</b>Ask a mechanic</button>');
 $('acs').innerHTML=$('eacs').innerHTML=AC.map(a=>`<button type="button" class="st info" data-s="${a[0]}" aria-pressed="false"><b aria-hidden="true">${a[1]}</b>${a[2]}</button>`).join('');
 $('docs').innerHTML=$('edocs').innerHTML=DOC.map(([k,n])=>`<div class="doc" data-k="${k}"><button type="button" class="dd" aria-haspopup="dialog"><span>${n}</span><b></b></button><label class="nv"><input type="checkbox" aria-label="${n}: none in vehicle"><span>None in VEH</span></label></div>`).join('');
 const docDraw=(el,o)=>el.querySelectorAll('.doc').forEach(c=>{const v=docOf(o,c.dataset.k),none=v==='none',d=none?'':v,t=c.querySelector('b');c.dataset.s=d?'day':v;t.textContent=d?monY(d):'Tap to add';t.hidden=c.querySelector('.dd').disabled=none;c.querySelector('input').checked=none});
@@ -259,7 +260,7 @@ const talkDraw=()=>{const c=plan(),h=c.h,chip=(n,v,t='')=>`<span class="tk ${t}"
     +c.clash.map(x=>`<div class="tc"><span>${x.n} on the form: <b>${esc(x.o)}</b></span><button type="button" data-swap="${x.k}" aria-pressed="${swap.has(x.k)}">${swap.has(x.k)?'Changing to':'Change to'} ${esc(x.v)}</button></div>`).join('');
   $('tka').textContent=[...h.ask,h.rest&&'I heard a second car. It stays here for the next audit.'].filter(Boolean).join(' ');
   $('tkp').hidden=!!$('tkt').value.trim();$('tko').disabled=!$('tkr').childElementCount;$('talkb').classList.toggle('has',!!$('tkt').value.trim())};
-const talkFit=()=>{const v=globalThis.visualViewport,d=$('talk'),t=$('tkt');if(!d.open)return;t.style.height='auto';t.style.height=Math.min(154,Math.max(86,t.scrollHeight))+'px';d.style.top=v?v.offsetTop+'px':'';d.style.maxHeight=v?v.height-16+'px':''};
+const talkFit=()=>{sheetFit($('talk'),$('tkt'));sheetFit($('mech'),$('mqt'))}, sheetFit=(d,t)=>{const v=globalThis.visualViewport;if(!d.open)return;t.style.height='auto';t.style.height=Math.min(154,Math.max(86,t.scrollHeight))+'px';d.style.top=v?v.offsetTop+'px':'';d.style.maxHeight=v?v.height-16+'px':''};
 visualViewport?.addEventListener('resize',talkFit);visualViewport?.addEventListener('scroll',talkFit);
 $('talkb').onclick=()=>{if(saving)return;swap=new Set();$('tkt').value=store.get('audit-talk','')||'';talkDraw();const b=$('talkb').getBoundingClientRect(),d=$('talk');d.showModal();d.style.setProperty('--ox',(b.left+b.width/2-(innerWidth-d.offsetWidth)/2).toFixed(0)+'px');talkFit();$('tkt').focus()};
 $('tkt').oninput=()=>{swap=new Set();talkDraw()};$('tkr').onclick=e=>{const b=e.target.closest('[data-swap]');if(b){const k=b.dataset.swap;swap.has(k)?swap.delete(k):swap.add(k);talkDraw()}};
@@ -268,10 +269,69 @@ $('tkf').onsubmit=e=>{e.preventDefault();const c=plan(),d=draft,was={plate:d.pla
   // what was said but didn't replace the form's own answer is kept in the note
   const left=c.clash.filter(x=>!swap.has(x.k)).map(x=>`Heard ${x.n.toLowerCase()}: ${x.v}`);Object.assign(d,c.set);for(const k of c.status)d.status=flip(d.status,k);d.did=[...d.did,...c.did];d.note=[d.note.trimEnd(),[c.note,...left].filter(Boolean).join('. ')].filter(Boolean).join('\n');
   // the keyboard may still be typing the last words: put it away before the box is emptied
-  $('tkt').blur();$('talk').close();const set=t=>{$('tkt').value=t;store.set('audit-talk',t);$('talkb').classList.toggle('has',!!t)};set(c.h.rest);setTimeout(()=>{if(!$('talk').open)set(c.h.rest)},600);
+  $('tkt').blur();$('talk').close();const set=t=>{$('tkt').value=t;store.set('audit-talk',t);$('talkb').classList.toggle('has',!!t)};set(c.h.rest);const late=setTimeout(()=>{if(!$('talk').open)set(c.h.rest)},600);
   form();hint();scrollTo({top:0,behavior:calm.matches?'instant':'smooth'});
   const pop=(el,i)=>setTimeout(spring,60+i*45,el,[{scale:.9},{scale:1}],520);[c.set.plate&&document.querySelector('.head .plt'),c.set.gas&&document.querySelector('.head .card'),...['insp','reg'].map(k=>c.set[k]&&$('docs').querySelector(`[data-k=${k}]`)),...c.status.map(k=>$('sts').querySelector(`[data-s=${k}]`)),...c.did.map(k=>$('acs').querySelector(`[data-s=${k}]`)),(c.note||left.length)&&document.querySelector('.head .board')].filter(Boolean).forEach(pop);
-  toast(c.h.ask.length?c.h.ask.join(' '):'Filled in. Check it, then Save',()=>{if(draft!==d)return;Object.assign(d,was);set(text);form();hint()})};
+  toast(c.h.ask.length?c.h.ask.join(' '):'Filled in. Check it, then Save',()=>{clearTimeout(late);if(draft!==d)return;Object.assign(d,was);set(text);form();hint()})};
+
+/* AI mechanic. The one thing here that uses the internet: it sends the words in its own box, and nothing from the log, to OpenRouter.
+   The key is typed in by whoever uses the phone. It lives in this browser's storage only: never in a backup, a report or this code */
+const AI={url:'https://openrouter.ai/api/v1/chat/completions',model:'anthropic/claude-haiku-5.5',wait:75000};
+const ROLE=`You are a careful, experienced car mechanic. The person looks after cars, is standing next to one, and reads your answer on a phone.
+They can jump a battery, change a battery or a tire, add air, top up fluids, check fuses and refit a loose bumper. Bigger work needs a shop.
+From a description you can only name likely causes. Never sound certain. If you can't tell, say so and say what to check or ask.
+Any sign of danger means the car must not be driven: weak, grinding or failing brakes, trouble with steering, fuel smell, smoke or burning smell, overheating, a flashing engine light, a wheel or tire that may fail, exposed high-voltage parts on a hybrid or electric car. Then the verdict is TOW and the first step is about keeping people safe. With fire, smoke or a strong fuel smell, that step is to get away from the car and call 911.
+Never tell them to open a hot radiator, get under a car held only by a jack, or touch orange high-voltage cables.
+Answer in the language they write in, but keep the four labels in English. Plain everyday words, short sentences, no markdown. If it isn't about a vehicle, say so in the SAY line with verdict UNSURE.
+Use exactly this layout:
+VERDICT: HANDLE, SHOP, TOW or UNSURE
+SAY: one sentence of at most 20 words with the main point
+MAYBE:
+- up to 3 likely causes, the likeliest first, at most 12 words each
+NOW:
+- up to 4 steps to take now, in order, at most 15 words each`;
+const VERD={HANDLE:['ok','👍','You can likely handle this'],SHOP:['warn','🔧','Needs the shop'],TOW:['bad','🛑',"Don't drive it. Get it towed"],UNSURE:['info','🤔',"Can't tell from this"]};
+// signs of danger in what was typed, read here on the phone: this line shows even with no signal, and whatever the AI says
+const RISK=[[/\b(?:smok(?:e|ing)|flames?|fire|burning smell|smells? (?:like )?(?:it'?s )?burn\w*)\b/,"Smoke or fire: get away from the car. Call 911 if it's burning."],[/\b(?:smell\w*|leak\w*|drip\w*|puddle)\b[^.!?]{0,25}\b(?:gas|gasoline|fuel)\b|\b(?:gas|gasoline|fuel)\b(?! (?:card|run|cap|gauge))[^.!?]{0,20}\b(?:smell\w*|leak\w*|drip\w*|puddle)\b/,'Fuel smell or leak: engine off, no flames, and step away from the car.'],
+  [/\bbrak(?:e|es|ing)\b(?! ?lights?\b)/,"Brake trouble: don't drive it."],[/\bsteer\w*\b(?! wheel (?:cover|controls?|buttons?))/,"Steering trouble: don't drive it."],[/\b(?:over ?heat\w*|boiling|steam(?:ing)?|temp(?:erature)?(?: gauge| light| needle)?(?: is| was|'s)? (?:in the red|high|hot|maxed|way up))\b/,"Overheating: stop, engine off, and don't open the radiator."],[/\b(?:flash|blink)\w*\b[^.!?]{0,25}\b(?:engine|cel)\b|\b(?:engine|cel)\b[^.!?]{0,25}\b(?:flash|blink)\w*/,"Flashing engine light: don't drive it."],
+  [/\b(?:wheel|lug nuts?)\b[^.!?]{0,20}\b(?:loose|wobbl\w*|falling off|came off)\b|\b(?:bulge|bulging|cords? showing|blow ?out)\b/,"A wheel or tire may fail: don't drive it."]];
+const danger=t=>{const s=' '+t.toLowerCase().replace(/[’]/g,"'");return RISK.filter(([re])=>{for(const m of s.matchAll(new RegExp(re.source,'g')))if(!/(?:\bno|\bnot|n't|\bwithout|\bnever)(?: (?:any|a|the|more|see|smell|have|really|been|sign of|signs of))* $/.test(s.slice(0,m.index))&&!/^[^.!?,]{0,12}\b(?:is|are|work|works|feel|feels|seem|seems)\b (?:fine|good|ok|okay|normal|perfect|great)\b/.test(s.slice(m.index+m[0].length)))return true;return false}).map(x=>x[1])};
+const readAns=t=>{const r={v:'',say:'',maybe:[],now:[],raw:t.trim()};let at='';for(let l of t.replace(/[*#`]/g,'').split('\n')){l=l.trim();const m=/^(VERDICT|SAY|MAYBE|NOW)\s*:\s*(.*)$/i.exec(l);let x=l;if(m){at=m[1].toUpperCase();x=m[2]}if(!x)continue;x=x.replace(/^(?:[-•]|\d+[.)])\s*/,'');
+    if(at==='VERDICT')r.v=Object.keys(VERD).find(k=>x.toUpperCase().includes(k))||r.v;else if(at==='SAY')r.say+=(r.say?' ':'')+x;else if(at==='MAYBE')r.maybe.push(x);else if(at==='NOW')r.now.push(x)}
+  return r.v&&(r.say||r.maybe.length||r.now.length)?r:{...r,v:'',say:'',maybe:[],now:[]}};
+let ask=null, ans=store.get('audit-mech',null);const keyOf=()=>{const k=store.get('audit-ai-key','');return typeof k==='string'?k:''};
+const okKey=k=>/^sk-or-[\w-]{16,}$/.test(k);
+// the answer in words, for the note and for reading it out
+const lineOf=(a,all)=>a.v?[VERD[a.v][2],a.say?.replace(/[.\s]+$/,''),a.maybe.length&&'Might be: '+a.maybe.map(x=>x.replace(/[.\s]+$/,'')).join('; '),all&&a.now.length&&'Do now: '+a.now.map(x=>x.replace(/[.\s]+$/,'')).join('; ')].filter(Boolean).join('. ')+'.':a.raw;
+const mechSay=(t,bad)=>{$('mqs').textContent=t;$('mqs').classList.toggle('bad',!!bad);talkFit()};
+const mechDraw=()=>{const k=keyOf(),a=ans&&ans.q===$('mqt').value.trim()&&!ask?ans.a:null,risk=danger($('mqt').value),li=l=>l.map(x=>`<li>${esc(x)}</li>`).join('');
+  $('mqkb').textContent=k?'Key saved':'Add key';$('mqo').textContent=ask?'Stop':a?'Ask again':'Ask';
+  const v=a?.v&&VERD[risk.length&&a.v!=='TOW'?'TOW':a.v];
+  $('mqa').innerHTML=(risk.length?`<div class="risk" role="alert">${risk.map(x=>`<p>🛑 ${esc(x)}</p>`).join('')}</div>`:'')+(!a?'':`<div class="ans">${v&&!(risk.length&&a.v!=='TOW')?`<p class="verd ${v[0]}"><span aria-hidden="true">${v[1]}</span> ${risk.length?'Get it towed':v[2]}</p>`:''}${a.v?`${a.say?`<p>${esc(a.say)}</p>`:''}${a.maybe.length?`<h3>It might be</h3><ul>${li(a.maybe)}</ul>`:''}${a.now.length?`<h3>Do this now</h3><ol>${li(a.now)}</ol>`:''}`:`<p class="raw">${esc(a.raw)}</p>`}<p class="sm">An AI's best guess from your words. It can be wrong.</p><div class="mqb"><button type="button" id="mqn">Put it in the note</button>${globalThis.speechSynthesis?'<button type="button" id="mqr">Read it out</button>':''}</div></div>`);
+  $('mqp').hidden=!!a;talkFit()};
+const keyShow=(on,t)=>{$('mqkp').hidden=!on;$('mqkb').setAttribute('aria-expanded',on);$('mqkd').hidden=!keyOf();$('mqks').textContent=t||(keyOf()?'A key is saved on this phone. Paste another one to swap it.':'The mechanic needs your own OpenRouter key. Paste it once. It stays on this phone, never in a backup.');talkFit()};
+const hush=()=>{try{speechSynthesis.cancel()}catch{}};
+$('mechb').onclick=()=>{if(saving)return;$('mqt').value=store.get('audit-ask','')||'';$('mqk').value='';if(!ask)mechSay('');const b=$('mechb').getBoundingClientRect(),d=$('mech');d.showModal();d.style.setProperty('--ox',(b.left+b.width/2-(innerWidth-d.offsetWidth)/2).toFixed(0)+'px');d.style.setProperty('--oy',(b.top+b.height/2-d.getBoundingClientRect().top).toFixed(0)+'px');keyShow(!keyOf());mechDraw();if(!ans||ans.q!==$('mqt').value.trim())$(keyOf()?'mqt':'mqk').focus()};
+$('mqt').oninput=()=>{store.set('audit-ask',$('mqt').value);hush();if(!ask)mechSay('');mechDraw()};
+$('mqkb').onclick=()=>{keyShow($('mqkp').hidden);if(!$('mqkp').hidden)$('mqk').focus()};
+const keepKey=()=>{const k=$('mqk').value.trim();if(!okKey(k)){keyShow(true,"That isn't an OpenRouter key. They start with sk-or- and are long.");return false}
+  if(!store.set('audit-ai-key',k)){keyShow(true,"This phone couldn't keep the key. Free some space and try again.");return false}$('mqk').value='';$('mqk').blur();keyShow(false);mechSay('');mechDraw();return true};
+$('mqko').onclick=keepKey;$('mqk').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();keepKey()}};
+$('mqkd').onclick=()=>{try{localStorage.removeItem('audit-ai-key')}catch{}$('mqk').value='';keyShow(true,'Key removed from this phone.');mechDraw()};
+$('mqx').onclick=()=>$('mech').close();$('mech').onclick=e=>{if(e.target===$('mech'))$('mech').close()};$('mech').onclose=()=>{hush();$('mqk').value=''};
+const KEPT=' What you wrote is still here.', WRONG={401:"OpenRouter didn't accept that key. Paste it again, or make a new one on their site.",402:'That key has no credit left. Add credit on OpenRouter, then ask again.',403:'OpenRouter turned this one down. Check that the key is allowed to be used, or word it another way.',404:"The AI model wasn't found. The app may need an update.",408:'The answer took too long. Try again.',429:'Too many questions right now. Wait a minute, then ask again.'};
+$('mqf').onsubmit=async e=>{e.preventDefault();if(ask){ask.stop=true;ask.abort();return}
+  if(!$('mqkp').hidden&&$('mqk').value.trim()&&!keepKey())return;const key=keyOf(),q=$('mqt').value.trim();if(!key){keyShow(true);$('mqk').focus();return}if(!q){mechSay('Say what the car is doing first.');$('mqt').focus();return}
+  if(navigator.onLine===false){mechSay('No signal, so nothing was sent.'+KEPT,true);return}
+  $('mqt').blur();const c=ask=new AbortController(),slow=setTimeout(()=>ask===c&&mechSay('Still thinking. A weak signal can slow this down.'),12000),end=setTimeout(()=>c.abort(),AI.wait);mechSay('Looking at it');mechDraw();let msg='';
+  try{const r=await fetch(AI.url,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal,body:JSON.stringify({model:AI.model,max_tokens:4000,reasoning:{effort:'medium',exclude:true},messages:[{role:'system',content:ROLE},{role:'user',content:q}]})});
+    const j=await r.json().catch(()=>null),code=!r.ok?r.status:+(j?.error?.code??j?.choices?.[0]?.error?.code)||(j?.error||j?.choices?.[0]?.finish_reason==='error'?500:0);
+    if(code){msg=WRONG[code]||'The AI service has a problem right now. Try again in a bit.';if(code===401)keyShow(true)}
+    else{const m=j?.choices?.[0]?.message?.content,t=(Array.isArray(m)?m.map(x=>x?.text||'').join(''):String(m||'')).trim();if(!t)msg='No answer came back. Try again.';else{ans={q,a:readAns(t.slice(0,6000)),at:Date.now()};store.set('audit-mech',ans)}}}
+  catch(x){msg=c.stop?'Stopped.':x?.name==='AbortError'?WRONG[408]:"Couldn't reach the mechanic. Check your signal, then ask again."}
+  clearTimeout(slow);clearTimeout(end);ask=null;mechSay(msg?msg+KEPT:'',!!msg);mechDraw();if(!msg){spring($('mqa').querySelector('.ans'),[{scale:.94,opacity:0},{scale:1,opacity:1}],520);$('mqm').scrollTop=0;if(!$('mech').open)toast('The mechanic answered. Tap Ask a mechanic to read it')}};
+$('mqa').onclick=e=>{const a=ans?.a;if(!a)return;if(e.target.id==='mqn'){const d=draft,was=d.note;d.note=[was.trimEnd(),'AI mechanic: '+lineOf({...a,v:danger(ans.q).length&&a.v?'TOW':a.v})].filter(Boolean).join('\n');$('mech').close();form();toast('Put in the note',()=>{if(draft!==d)return;d.note=was;form()})}
+  else if(e.target.id==='mqr'){const b=e.target;if(speechSynthesis.speaking){hush();b.textContent='Read it out';return}const u=new SpeechSynthesisUtterance([...danger(ans.q),lineOf(danger(ans.q).length&&a.v?{...a,v:'TOW'}:a,1)].join(' '));u.onend=u.onerror=()=>{b.textContent='Read it out'};b.textContent='Stop reading';speechSynthesis.speak(u)}};
 
 /* photos on their way in: each belongs to the car it was picked for (o), in the form, the edit window or the log */
 const late=[];
