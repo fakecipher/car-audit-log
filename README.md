@@ -1,6 +1,6 @@
 # Car audit log
 
-A small car audit log for your phone. Type a plate, pick a status, add a note and photos, tap Save.
+A small car audit log for your phone. Type a plate, pick a status, tap what you did, add a gas card, a note and photos if you need them, tap Save.
 
 - To send your cars to someone, tap **Pick and copy**, pick cars, then **Copy text** for the words only, or **Full report** for a picture with every picked car, its statuses, note and photos.
 - The app keeps everything you log on your phone. There is no sign-in and no server that receives it.

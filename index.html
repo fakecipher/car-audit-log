@@ -29,11 +29,17 @@
 <label class="plt"><i></i><i></i><input id="plate" aria-label="License plate" placeholder="PLATE" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
 <p id="hint" role="status"></p>
 <div class="sts" id="sts" role="group" aria-label="Status"></div>
+<p class="lab" id="acl">What you did</p>
+<div class="sts acs" id="acs" role="group" aria-labelledby="acl"></div>
 <div class="board"><svg class="clip" viewBox="0 0 120 34" aria-hidden="true"><defs><linearGradient id="m-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ec"/><stop offset=".45" stop-color="#9aa3ae"/><stop offset=".55" stop-color="#747d88"/><stop offset="1" stop-color="#b9c0c9"/></linearGradient></defs><path fill="url(#m-a)" stroke="#3b424c" stroke-width=".8" d="M44 2h32q5 0 6 5l2 8h24q6 0 6 6v7q0 4-4 4H10q-4 0-4-4v-7q0-6 6-6h24l2-8q1-5 6-5z"/><circle cx="60" cy="10" r="3.600" fill="#15171b" stroke="#5d6671" stroke-width=".8"/><path stroke="#fff" stroke-opacity=".55" d="M12 18h96"/><path stroke="#2b3038" stroke-opacity=".55" d="M10 28h100"/></svg><div class="paper"><textarea id="note" aria-label="Note" placeholder="Add a note" rows="2"></textarea><div class="pics" id="pics" hidden></div></div></div>
 <div class="when" id="when" hidden><input class="field" type="date" id="day" aria-label="Date"><input class="field" type="time" id="time" aria-label="Time"><button type="button" id="now">Now</button></div>
+<div class="shots">
+<button type="button" id="pici"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Interior photo</button>
+<button type="button" id="pice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Exterior photo</button>
+</div>
 <div class="acts">
-<button type="button" id="picb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Photo</button>
 <button type="button" id="timeb" aria-expanded="false" aria-controls="when"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-time"/></svg><span id="timel">Now</span></button>
+<label class="gc"><span>Gas card</span><input id="gas" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
 <button type="button" id="save">Save</button>
 </div>
 <p id="keep" role="status" hidden>This phone looks full. Save this car before you leave the app.</p>
@@ -67,10 +73,13 @@
 <p id="ednote" role="status"></p>
 <label>Plate<input class="field" id="eplate" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
 <div class="sts" id="ests" role="group" aria-label="Status"></div>
+<p class="lab" id="eacl">What you did</p>
+<div class="sts acs" id="eacs" role="group" aria-labelledby="eacl"></div>
+<label>Gas card<input class="field" id="egas" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
 <div class="board"><svg class="clip" viewBox="0 0 120 34" aria-hidden="true"><defs><linearGradient id="m-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ec"/><stop offset=".45" stop-color="#9aa3ae"/><stop offset=".55" stop-color="#747d88"/><stop offset="1" stop-color="#b9c0c9"/></linearGradient></defs><path fill="url(#m-b)" stroke="#3b424c" stroke-width=".8" d="M44 2h32q5 0 6 5l2 8h24q6 0 6 6v7q0 4-4 4H10q-4 0-4-4v-7q0-6 6-6h24l2-8q1-5 6-5z"/><circle cx="60" cy="10" r="3.600" fill="#15171b" stroke="#5d6671" stroke-width=".8"/><path stroke="#fff" stroke-opacity=".55" d="M12 18h96"/><path stroke="#2b3038" stroke-opacity=".55" d="M10 28h100"/></svg><div class="paper"><textarea id="enote" aria-label="Note" placeholder="Add a note" rows="2"></textarea><div class="pics" id="epics"></div></div></div>
+<div class="two shots"><button type="button" class="alt" id="epici"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Interior photo</button><button type="button" class="alt" id="epice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Exterior photo</button></div>
 <label>Car link for this plate<input class="field" id="elink" type="url" inputmode="url" placeholder="Paste the car's address" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <div class="two"><label>Date<input class="field" type="date" id="eday"></label><label>Time<input class="field" type="time" id="etime"></label></div>
-<button type="button" class="alt" id="epicb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Add a photo</button>
 <p id="emsg" role="alert"></p>
 <button class="main" id="esave">Save changes</button>
 <p id="ekeep" class="sm" role="status" hidden>This phone looks full. Save this car before you leave the app.</p>
