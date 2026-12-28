@@ -3,11 +3,11 @@
 // Everything lives in this phone's own storage (IndexedDB). The page has no server to send it to,
 // and its security policy (connect-src 'none') stops it from sending anything.
 // key, emoji, name, tone, keys it can't stand beside
-const ST=[['good','👍','Good','ok',['nogood','notready']],['look','👀','Needs a look','info',[]],['damage','💥','Damage','bad',[]],
-['needs','🧰','Needs something','warn',[]],['shop','🔧','Shop','warn',[]],['notready','⏳','Not ready','warn',['good']],['nogood','👎','No good','bad',['good']]];
+const ST=[['good','👍','Good','ok',['nogood','notready']],['look','👀','Needs a look','info',[]],['needs','🧰','Needs something','warn',[]],
+['notready','⏳','Not ready','warn',['good']],['damage','💥','Damage','bad',[]],['shop','🔧','Shop','warn',[]],['nogood','👎','No good','bad',['good']]];
 // what was done to the car: key, emoji, name
 const AC=[['audit','📋','Audit'],['clean','🧽','Cleaning'],['boost','🔋','Battery boost'],['batt','🪫','Battery changed'],
-['fill','💨','Tire filled'],['tire','🛞','Tire changed'],['bumper','🔨','Bumper fix'],['fetch','🚗','Vehicle retrieved'],['toshop','🛠️','Took to shop']], TAG={in:'Interior',ex:'Exterior'};
+['fill','💨','Tire filled'],['tire','🛞','Tire changed'],['bumper','🔨','Bumper fix'],['toshop','🛠️','Took to shop'],['fetch','🚗','Vehicle retrieved']], TAG={in:'Interior',ex:'Exterior'};
 const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`, two=n=>String(n).padStart(2,'0');
 const clean=s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -122,9 +122,13 @@ const wait=()=>{$('save').classList.toggle('wait',!clean(draft.plate)||!draft.st
 const fit=()=>{const e=$('plate');e.style.fontSize='';let s=parseFloat(getComputedStyle(e).fontSize);while(s>16&&e.scrollWidth>e.clientWidth)e.style.fontSize=--s+'px'};
 document.fonts?.ready.then(fit);addEventListener('resize',()=>fit());
 const grow=e=>{e.style.height='auto';e.style.height=Math.min(240,Math.max(74,e.scrollHeight))+'px'};
+// the time button shows what Save will store: the time right now, ticking, until another one is picked
+const clock=()=>{const n=new Date(),c=draft.timeOpen&&okDay(draft.day),d=(c?'':'Now, ')+longD(c?draft.day:dayOf(n)),t=fmtT(c?draft.time:timeOf(n));
+  if($('dayl').textContent!==d)$('dayl').textContent=d;if($('timel').textContent!==t)$('timel').textContent=t};
+setInterval(clock,1000);
 const form=()=>{if($('plate').value!==draft.plate)$('plate').value=draft.plate;if($('note').value!==draft.note)$('note').value=draft.note;if($('gas').value!==draft.gas)$('gas').value=draft.gas;fit();grow($('note'));
   stDraw($('sts'),draft.status);stDraw($('acs'),draft.did);$('timeb').setAttribute('aria-expanded',draft.timeOpen);$('when').hidden=!draft.timeOpen;$('day').value=draft.day;$('time').value=draft.time;
-  $('timel').textContent=draft.timeOpen&&draft.time?fmtT(draft.time):'Now';thumbs($('pics'),draft);wait();saveDraft()};
+  clock();thumbs($('pics'),draft);wait();saveDraft()};
 let undoId='';
 const toast=(m,fn,id)=>{clearTimeout(toastT);undoFn=fn;undoId=id||'';$('tmsg').textContent=m;$('undo').hidden=!fn;$('toast').hidden=false;toastT=setTimeout(()=>$('toast').hidden=true,8000)};
 let saving=false;const head=document.querySelector('.head');
@@ -343,7 +347,7 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('[data-plate-cop
 const fields=()=>({note:$('enote').value,plate:$('eplate').value,day:$('eday').value,time:$('etime').value,gas:$('egas').value,link:$('elink').value});
 const saveView=()=>store.set('audit-view',{t:Date.now(),y:viewY??scrollY,filter,dayF,aside,q:$('q').value,shownDays,sel:sel&&[...sel],ed,f:fields()});
 let viewT=0;addEventListener('scroll',()=>{clearTimeout(viewT);viewT=setTimeout(saveView,300)},{passive:true});addEventListener('pagehide',saveView);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView();else load().then(draw,()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView();else clock(),load().then(draw,()=>{})});
 
 (async()=>{
   const home=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
