@@ -49,7 +49,8 @@ textarea{resize:none;display:block;field-sizing:content;max-height:240px}
 .sel:not(:has(:checked))>:not(input){opacity:.5}.row.sel>:not(input){grid-column:2}
 .id{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
 .tag{font:600 21px/1.2 var(--mono);color:inherit;overflow-wrap:anywhere}a.tag{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--link);text-decoration:none}a.cp{color:inherit}.tag svg{width:17px;height:17px;stroke-width:2;color:var(--soft)}a.tag:not(.cp) svg{color:inherit}
-.add{color:var(--soft);font-size:14px;font-weight:400;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+/* copy and lookup next to a plate. In here because the page's security rule blocks style="" in the HTML */
+.pb{display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--link)}.pb svg{width:24px;height:24px}a.pb svg{width:34px;height:34px}.id:has(.pb){padding-bottom:6px}
 .id time{color:var(--soft);font-size:14px}
 .edit{width:44px;color:var(--soft);margin-right:-10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
