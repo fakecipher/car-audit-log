@@ -21,6 +21,9 @@
 <g id="i-stop"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></g>
 <g id="i-play"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></g>
 <g id="i-send"><path d="M12 15V3.500M8 7l4-4 4 4M6 11H5v9.500h14V11h-1"/></g>
+<g id="i-down"><path d="M6 9.500l6 6 6-6"/></g>
+<g id="i-ok"><path d="M5 12.500l4.500 4.500L19 7.500"/></g>
+<g id="i-talk"><path d="M12 3.500c5 0 9 3.300 9 7.500s-4 7.500-9 7.500c-1 0-2-.1-2.900-.4L4.500 20.500l1-3.800C4 15.300 3 13.300 3 11c0-4.200 4-7.500 9-7.500z"/><path d="M8.500 10v2M12 8.500v5M15.500 10v2"/></g>
 <g id="i-find"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></g>
 <g id="i-go"><path d="M8 16 17 7M9 7h8v8"/></g>
 <g id="i-copy"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></g>
@@ -30,7 +33,7 @@
 
 <div id="notch"></div>
 <header class="head"><div class="wrap">
-<div class="bar"><h1>Car audit log</h1><p id="today"></p></div>
+<div class="bar"><div><h1>Car audit log</h1><p class="big"><span id="wk"></span> <span id="today"></span></p></div><button type="button" id="count" hidden><b id="cn"></b><span id="cw"></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></button></div>
 <label class="plt"><i></i><i></i><input id="plate" aria-label="License plate" placeholder="PLATE" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
 <label class="card"><i></i><span>Gas card</span><input id="gas" placeholder="Tap to add" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gas"/></svg></label>
 <div class="docs" id="docs"></div>
@@ -45,8 +48,9 @@
 <button type="button" id="pice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg><span>Exterior<small>photo or video</small></span></button>
 <button type="button" class="rec" id="recb" hidden></button>
 </div>
-<div class="acts">
+<div class="acts" id="acts">
 <button type="button" id="timeb" aria-expanded="false" aria-controls="when"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-time"/></svg><span><small id="dayl">Now</small> <b id="timel"></b></span><svg viewBox="0 0 24 24" role="img" aria-label="Change"><use href="#i-edit"/></svg></button>
+<button type="button" id="talkb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-talk"/></svg><span>Talk</span></button>
 <button type="button" id="save">Save</button>
 </div>
 <p id="keep" role="status" hidden>This phone looks full. Save this car before you leave the app.</p>
@@ -127,10 +131,17 @@
 <button type="button" class="alt" id="setx">Done</button>
 </div></dialog>
 <dialog id="big" aria-label="Picture or clip"><img id="bigi" alt="Car picture"><video id="bigv" controls playsinline hidden></video><div id="bigw" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"/></svg><audio id="biga" controls></audio></div><p id="bigm" role="status" hidden></p><button type="button" id="bigs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-send"/></svg>Share</button><button type="button" id="bigx">Close</button></dialog>
-<dialog id="dp" aria-labelledby="dph"><form id="dpf"><h2 id="dph"></h2><button type="button" id="dpc" aria-label="Clear this date">Clear</button>
-<div id="dpw"><i></i><div class="drum" aria-hidden="true"><div></div><div></div><div></div></div><div class="spin" id="dpm" role="spinbutton" tabindex="0" aria-label="Month"></div><div class="drum" aria-hidden="true"><div></div><div></div><div></div></div><div class="spin" id="dpd" role="spinbutton" tabindex="0" aria-label="Day"></div><div class="drum" aria-hidden="true"><div></div><div></div><div></div></div><div class="spin" id="dpy" role="spinbutton" tabindex="0" aria-label="Year"></div></div>
+<dialog id="dp" aria-labelledby="dph" tabindex="-1"><form id="dpf"><h2 id="dph"></h2><button type="button" id="dpc" aria-label="Clear this date">Clear</button>
+<div id="dpw"><i></i><div class="drum" aria-hidden="true"><div></div><div></div><div></div></div><div class="spin" id="dpm" role="spinbutton" tabindex="0" aria-label="Month"></div><div class="drum" aria-hidden="true"><div></div><div></div><div></div></div><div class="spin" id="dpy" role="spinbutton" tabindex="0" aria-label="Year"></div></div>
 <div class="dpb"><button type="button" id="dpx">Cancel</button><button id="dpo">Confirm</button></div></form></dialog>
 
+<dialog id="talk" aria-labelledby="tkh"><form id="tkf"><h2 id="tkh">Say what's up with the car</h2>
+<textarea id="tkt" aria-labelledby="tkh" aria-describedby="tkp" rows="3" maxlength="4000" placeholder="Like: car ABC 1234, good, cleaned it, gas card 123456" autocapitalize="sentences"></textarea>
+<div id="tkm"><p id="tkp">Tap the mic on your keyboard and talk.</p>
+<div id="tkr"></div><p id="tka" role="status"></p></div>
+<div class="dpb"><button type="button" id="tkx">Close</button><button id="tko" disabled>Fill in</button></div></form></dialog>
+
+<script src="talk.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

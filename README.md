@@ -1,7 +1,8 @@
 # Car audit log
 
-A small car audit log for your phone. Type a plate, pick a status, tap what you did, add a gas card, the inspection and registration dates, a note, photos, videos or voice notes if you need them, tap Save.
+A small car audit log for your phone. Type a plate, pick a status, tap what you did, add a gas card, the inspection and registration month and year, a note, photos, videos or voice notes if you need them, tap Save.
 
+- Tap **Talk** to fill it in by voice: tap the mic on your keyboard, say something like "car ABC 1234, good, cleaned it, gas card 123456", and check what it understood before you tap **Fill in**. The app reads the words itself, on the phone. The keyboard's mic is the phone's own, so its settings decide where speech is turned into words.
 - To send your cars to someone, tap **Pick and copy**, pick cars, then **Copy text** for the words only, or **Full report** for a picture with every picked car, its statuses, note and photos. A picture can't play clips, so **Share** can send the videos and voice notes along as files.
 - The app keeps everything you log on your phone. There is no sign-in and no server that receives it.
 - If iCloud Backup is on, expect Apple's own backup of the phone to include the log. Check it in the iPhone's Settings: your name, **iCloud**, **iCloud Backup**.
