@@ -65,7 +65,7 @@ const picHTML=(id,plain)=>!okId(id)?'':plain?`<span class="pic"><img alt="" data
 const carLink=p=>{const u=kv.links.cars?.[p];return web(u)?u:''};
 const goTo=p=>{const u=carLink(p),s=kv.links.search;if(u)return[u,false];if(!web(s))return null;return s.includes('{plate}')?[s.replaceAll('{plate}',encodeURIComponent(p)),false]:[s,true]};
 const tagHTML=e=>{const p=clean(e.plate),g=!sel&&p&&goTo(p);if(!g)return`<span class="tag">${esc(e.plate)}</span>`;
-  return`<a class="tag${g[1]?' cp':''}" target="_blank" rel="noopener noreferrer" href="${esc(g[0])}"${g[1]?` data-cp="${esc(p)}"`:''} aria-label="${esc(e.plate)}, ${g[1]?'copy the plate and open the search page':'open the car'}">${esc(e.plate)}${ic(g[1]?'copy':'go')}</a>`};
+  return`<a class="tag" target="_blank" rel="noopener noreferrer" href="${esc(g[0])}" aria-label="${esc(e.plate)}, ${g[1]?'open the search page':'open the car'}">${esc(e.plate)}${ic('go')}</a>`};
 const it=o=>o.lost===1?'it':'them', lostN=o=>o.lost===1?'1 photo':o.lost+' photos';
 const rowHTML=e=>{const t=sel?'label':'div';return`<${t} class="row${sel?' sel':''}">${sel?`<input type="checkbox" data-sel="${esc(e.id)}"${sel.has(e.id)?' checked':''} aria-label="Pick ${esc(e.plate)}">`:''}<div class="id">${tagHTML(e)}<time>${fmtT(e.time)}${e.copied?', copied':''}</time>${!sel&&kv.links.search&&!carLink(clean(e.plate))?`<button type="button" class="add" data-link="${esc(e.id)}">Add link</button>`:''}</div>${sel?'':`<button type="button" class="edit" data-edit="${esc(e.id)}" aria-label="Edit ${esc(e.plate)}">${ic('edit')}</button>`}<div class="chips">${stOf(e).map(s=>`<span class="chip ${s[3]}">${s[1]} ${s[2]}</span>`).join('')}</div>${e.note?`<p class="note">${esc(e.note)}</p>`:''}${e.pics?.length||e.adding?`<div class="pics">${(e.pics||[]).map(p=>picHTML(p,sel)).join('')}${e.adding?`<span class="pic">Adding ${e.adding}</span>`:''}</div>`:''}${e.lost?`<div class="gone"><p>${lostN(e)} couldn't be added${e.full?', this phone is out of space':''}.</p>${sel?'':`<button type="button" data-again="${esc(e.id)}">Add ${it(e)} again</button><button type="button" data-skip="${esc(e.id)}">Leave ${it(e)} out</button>`}</div>`:''}</${t}>`};
 let segNow='', dsegNow='', dayF='', viewY=null;
@@ -312,12 +312,10 @@ $('setx').onclick=async()=>{const u=$('lk').value.trim();if(u&&!web(u)){$('lkmsg
 $('seg').onclick=e=>{const b=e.target.closest('[data-f]');if(b){const f=b.dataset.f;filter=f==='all'?[]:filter.includes(f)?filter.filter(x=>x!==f):[...filter,f];draw()}};
 $('q').oninput=()=>{find();draw()};$('dseg').onclick=e=>{const b=e.target.closest('[data-d]');if(b){dayF=b.dataset.d;draw()}};$('older').onclick=()=>{shownDays+=30;draw()};
 $('undo').onclick=()=>{$('toast').hidden=true;const f=undoFn;undoFn=null;Promise.resolve(f?.()).catch(()=>{})};
-// copies inside the tap itself, so it's done before the other page opens
-const copyNow=t=>{const a=document.createElement('textarea');a.value=t;a.readOnly=true;a.style.cssText='position:fixed;top:0;opacity:0;font-size:16px';document.body.append(a);a.focus({preventScroll:true});a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();
-  if(!ok)try{navigator.clipboard.writeText(t).catch(()=>toast("Couldn't copy "+t+'. Type it in the search.'))}catch{}};
-$('list').onclick=e=>{const cp=e.target.closest('[data-cp]'),l=e.target.closest('[data-link]'),b=e.target.closest('[data-edit]'),c=e.target.closest('[data-copy]'),ag=e.target.closest('[data-again]'),sk=e.target.closest('[data-skip]');
-  if(cp){copyNow(cp.dataset.cp);toast(cp.dataset.cp+' copied. Paste it in the search.')}
-  else if(l){if(editId(l.dataset.link))$('elink').focus()}
+
+$('list').onclick=e=>{const l=e.target.closest('[data-link]'),b=e.target.closest('[data-edit]'),c=e.target.closest('[data-copy]'),ag=e.target.closest('[data-again]'),sk=e.target.closest('[data-skip]');
+  
+  if(l){if(editId(l.dataset.link))$('elink').focus()}
   else if(b)editId(b.dataset.edit);
   else if(ag)askPic({eid:ag.dataset.again});
   else if(sk){const i=sk.dataset.skip,n=all.get(i)?.lost;put(i,c=>c&&slim({...c,lost:0,full:0})).then(()=>toast('Left out',()=>put(i,c=>c&&{...c,lost:n}),i),()=>{})}
