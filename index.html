@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src blob:; manifest-src 'self'; worker-src 'self'; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Car audit log</title>
 <meta name="description" content="A car audit log that stays on your phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -17,6 +17,10 @@
 <g id="i-time"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g>
 <g id="i-edit"><path d="M4 20h4L20 8l-4-4L4 16z"/></g>
 <g id="i-gas"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M2.500 21h13M7 6.500h4v4H7zM14 12h1.500a1.500 1.500 0 0 1 1.500 1.500V17a1.750 1.750 0 0 0 3.500 0V9.500L17 6"/></g>
+<g id="i-mic"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3M9 21h6"/></g>
+<g id="i-stop"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></g>
+<g id="i-play"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></g>
+<g id="i-send"><path d="M12 15V3.500M8 7l4-4 4 4M6 11H5v9.500h14V11h-1"/></g>
 <g id="i-find"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></g>
 <g id="i-go"><path d="M8 16 17 7M9 7h8v8"/></g>
 <g id="i-copy"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></g>
@@ -29,6 +33,7 @@
 <div class="bar"><h1>Car audit log</h1><p id="today"></p></div>
 <label class="plt"><i></i><i></i><input id="plate" aria-label="License plate" placeholder="PLATE" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
 <label class="card"><i></i><span>Gas card</span><input id="gas" placeholder="Tap to add" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gas"/></svg></label>
+<div class="docs" id="docs"></div>
 <p id="hint" role="status"></p>
 <div class="sts" id="sts" role="group" aria-label="Status"></div>
 <p class="lab" id="acl">What you did</p>
@@ -36,15 +41,16 @@
 <div class="board"><svg class="clip" viewBox="0 0 120 34" aria-hidden="true"><defs><linearGradient id="m-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ec"/><stop offset=".45" stop-color="#9aa3ae"/><stop offset=".55" stop-color="#747d88"/><stop offset="1" stop-color="#b9c0c9"/></linearGradient></defs><path fill="url(#m-a)" stroke="#3b424c" stroke-width=".8" d="M44 2h32q5 0 6 5l2 8h24q6 0 6 6v7q0 4-4 4H10q-4 0-4-4v-7q0-6 6-6h24l2-8q1-5 6-5z"/><circle cx="60" cy="10" r="3.600" fill="#15171b" stroke="#5d6671" stroke-width=".8"/><path stroke="#fff" stroke-opacity=".55" d="M12 18h96"/><path stroke="#2b3038" stroke-opacity=".55" d="M10 28h100"/></svg><div class="paper"><textarea id="note" aria-label="Note" placeholder="Add a note" rows="2"></textarea><div class="pics" id="pics" hidden></div></div></div>
 <div class="when" id="when" hidden><input class="field" type="date" id="day" aria-label="Date"><input class="field" type="time" id="time" aria-label="Time"><button type="button" id="now">Now</button></div>
 <div class="shots">
-<button type="button" id="pici"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Interior photo</button>
-<button type="button" id="pice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Exterior photo</button>
+<button type="button" id="pici"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg><span>Interior<small>photo or video</small></span></button>
+<button type="button" id="pice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg><span>Exterior<small>photo or video</small></span></button>
+<button type="button" class="rec" id="recb" hidden></button>
 </div>
 <div class="acts">
 <button type="button" id="timeb" aria-expanded="false" aria-controls="when"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-time"/></svg><span><small id="dayl">Now</small> <b id="timel"></b></span><svg viewBox="0 0 24 24" role="img" aria-label="Change"><use href="#i-edit"/></svg></button>
 <button type="button" id="save">Save</button>
 </div>
 <p id="keep" role="status" hidden>This phone looks full. Save this car before you leave the app.</p>
-<input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="file" accept="image/*,video/*" multiple hidden>
 </div></header>
 
 <main class="wrap">
@@ -74,11 +80,12 @@
 <p id="ednote" role="status"></p>
 <label>Plate<input class="field" id="eplate" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
 <label class="card"><i></i><span>Gas card</span><input id="egas" placeholder="Tap to add" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gas"/></svg></label>
+<div class="docs" id="edocs"></div>
 <div class="sts" id="ests" role="group" aria-label="Status"></div>
 <p class="lab" id="eacl">What you did</p>
 <div class="sts acs" id="eacs" role="group" aria-labelledby="eacl"></div>
 <div class="board"><svg class="clip" viewBox="0 0 120 34" aria-hidden="true"><defs><linearGradient id="m-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ec"/><stop offset=".45" stop-color="#9aa3ae"/><stop offset=".55" stop-color="#747d88"/><stop offset="1" stop-color="#b9c0c9"/></linearGradient></defs><path fill="url(#m-b)" stroke="#3b424c" stroke-width=".8" d="M44 2h32q5 0 6 5l2 8h24q6 0 6 6v7q0 4-4 4H10q-4 0-4-4v-7q0-6 6-6h24l2-8q1-5 6-5z"/><circle cx="60" cy="10" r="3.600" fill="#15171b" stroke="#5d6671" stroke-width=".8"/><path stroke="#fff" stroke-opacity=".55" d="M12 18h96"/><path stroke="#2b3038" stroke-opacity=".55" d="M10 28h100"/></svg><div class="paper"><textarea id="enote" aria-label="Note" placeholder="Add a note" rows="2"></textarea><div class="pics" id="epics"></div></div></div>
-<div class="two shots"><button type="button" class="alt" id="epici"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Interior photo</button><button type="button" class="alt" id="epice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg>Exterior photo</button></div>
+<div class="shots"><button type="button" class="alt" id="epici"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg><span>Interior<small>photo or video</small></span></button><button type="button" class="alt" id="epice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pic"/></svg><span>Exterior<small>photo or video</small></span></button><button type="button" class="alt rec" id="erecb" hidden></button></div>
 <label>Car link for this plate<input class="field" id="elink" type="url" inputmode="url" placeholder="Paste the car's address" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <div class="two"><label>Date<input class="field" type="date" id="eday"></label><label>Time<input class="field" type="time" id="etime"></label></div>
 <p id="emsg" role="alert"></p>
@@ -93,6 +100,7 @@
 <div id="shl" tabindex="0" role="group" aria-label="Full report" hidden></div>
 <textarea id="shtext" aria-label="Text to copy" rows="8" readonly hidden></textarea>
 <p id="shm" role="status"></p>
+<label class="swl" id="shcl" hidden><span id="shct"></span><input type="checkbox" role="switch" id="shcs" checked></label>
 <div class="two" id="shb"><button type="button" class="main" id="shc">Copy picture</button><button type="button" class="alt" id="shs">Share</button></div>
 <button type="button" class="alt" id="shx">Close</button>
 </div></dialog>
@@ -105,10 +113,10 @@
 <ol class="sm"><li>On the next screen, pick <b>Save to Files</b>.</li><li>Pick <b>On My iPhone</b>. If Save stays gray, make a folder there first.</li><li>Tap <b>Save</b>.</li></ol>
 <p class="sm">The phone may show other places too, like iCloud Drive. This app can't hide them or choose for you, so check that it says On My iPhone before you save.</p>
 <p class="sm"><b>It helps</b> if the app gets deleted from your home screen. <b>It doesn't help</b> if the phone is lost, broken or wiped, because the file is on that phone.</p>
-<div class="heads" role="note"><p><b>This file has no password.</b> It holds every plate, note and photo, and anyone who gets it can read it.</p></div>
+<div class="heads" role="note"><p><b>This file has no password.</b> It holds every plate, note, photo and clip, and anyone who gets it can read it.</p></div>
 <button type="button" class="alt" id="bkr">Load backup</button>
 <p class="sm">App got deleted? Add it to your home screen again, then load your last backup file. It adds those cars to the ones already here.</p>
-<input type="file" id="bkf" accept=".json,.txt,application/json,text/plain" hidden>
+<input type="file" id="bkf" accept=".json,.txt,application/json,text/plain" multiple hidden>
 <p id="bkmsg" role="status"></p>
 <h3>Is it really only on this phone?</h3>
 <p class="sm">This app sends your log nowhere. But if <b>iCloud Backup</b> is on, expect Apple's own backup of the phone to take this log and your backup file along. To check, open the iPhone's <b>Settings</b>, tap your name, then <b>iCloud</b>, then <b>iCloud Backup</b>. That switch covers everything on the phone, not only this app.</p>
@@ -118,7 +126,10 @@
 <p id="lkmsg" role="alert"></p>
 <button type="button" class="alt" id="setx">Done</button>
 </div></dialog>
-<dialog id="big" aria-label="Picture"><img id="bigi" alt="Car picture"><button type="button" id="bigx">Close</button></dialog>
+<dialog id="big" aria-label="Picture or clip"><img id="bigi" alt="Car picture"><video id="bigv" controls playsinline hidden></video><div id="bigw" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"/></svg><audio id="biga" controls></audio></div><p id="bigm" role="status" hidden></p><button type="button" id="bigs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-send"/></svg>Share</button><button type="button" id="bigx">Close</button></dialog>
+<dialog id="dp" aria-labelledby="dph"><form id="dpf"><h2 id="dph"></h2><button type="button" id="dpc" aria-label="Clear this date">Clear</button>
+<div id="dpw"><i></i><div class="drum" aria-hidden="true"><div></div><div></div><div></div></div><div class="spin" id="dpm" role="spinbutton" tabindex="0" aria-label="Month"></div><div class="drum" aria-hidden="true"><div></div><div></div><div></div></div><div class="spin" id="dpd" role="spinbutton" tabindex="0" aria-label="Day"></div><div class="drum" aria-hidden="true"><div></div><div></div><div></div></div><div class="spin" id="dpy" role="spinbutton" tabindex="0" aria-label="Year"></div></div>
+<div class="dpb"><button type="button" id="dpx">Cancel</button><button id="dpo">Confirm</button></div></form></dialog>
 
 <script src="app.js"></script>
 </body>
