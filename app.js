@@ -122,7 +122,7 @@ let saving=false;const head=document.querySelector('.head');
 // failed photos: the first tap asks, the next one saves without them
 const mayGo=o=>{if(!o.lost||o.ask&&Date.now()-o.ask>600)return true;o.ask=o.ask||Date.now();return false};
 // Save closes the car at once, with its own plate, notes and photos. One still loading lands in that car (see deliver), and the form is free for the next one
-const add=async()=>{const d=draft,no=t=>{$('hint').textContent=t};if(saving)return;
+const quickRow=document.createElement('div'),quick=document.createElement('button');quickRow.className='acts';quickRow.hidden=true;quick.type='button';quickRow.append(quick);$('save').parentElement.after(quickRow);let quickId=null;const add=async()=>{const d=draft,no=t=>{$('hint').textContent=t};if(saving)return;
   if(!clean(d.plate)){no('Type the plate first.');$('plate').focus();return}
   if(!d.status.length)return no('Pick at least one status first.');
   document.activeElement?.blur();if(!mayGo(d)){form();hint();return}
@@ -130,7 +130,7 @@ const add=async()=>{const d=draft,no=t=>{$('hint').textContent=t};if(saving)retu
   try{await lock(async()=>{await write(id,slim({plate:p,status:ST.map(s=>s[0]).filter(k=>d.status.includes(k)),note:d.note.trim(),day:custom?d.day:dayOf(n),time:custom?d.time:timeOf(n),pics:d.pics,adding:d.up,created:+n,updated:+n}));d.eid=id;d.lost=d.ask=0})}
   catch{scrollTo(0,0);return}finally{saving=head.inert=false}
   draft=blank();form();$('q').value='';filter=[];dayF='';aside=null;draw();
-  toast(p+' saved',async()=>{
+  quickId=id;quick.textContent='Copy this audit ('+p+')';quickRow.hidden=false;toast(p+' saved',async()=>{
     // the next car is already started: keep both, and open the saved one to change or delete
     if(!isBlank(draft)){if(editId(id))$('ednote').textContent=`You already started the next car, so ${p} stays saved. Change it or delete it here.`;return}
     draft=d;form();
@@ -217,7 +217,7 @@ const mark=list=>put(list.map(e=>[e.id,c=>c&&{...c,copied:Date.now()}])).catch((
 const pickDay=d=>{const r=hits(rows()).filter(e=>e.day===d),fresh=r.filter(e=>!e.copied);sel=new Set((fresh.length?fresh:r).map(e=>e.id));$('toast').hidden=true;draw()};
 $('list').onchange=e=>{const i=e.target.dataset.sel;if(i&&sel){e.target.checked?sel.add(i):sel.delete(i);bar(rows())}};
 $('sall').onclick=()=>{const sc=scope();if(sc.length&&sc.every(e=>sel.has(e.id)))sel.clear();else sc.forEach(e=>sel.add(e.id));draw()};$('sx').onclick=()=>{sel=null;draw()};
-$('sct').onclick=()=>{const p=picked(),t=textOf(p);
+quick.onclick=()=>{const id=quickId,e=all.get(id);if(!e){quickRow.hidden=true;toast('Audit no longer in log');return}const t=textOf([e]),no=()=>{shOpen('Text','Press and hold the text to copy it.');$('shtext').value=t;$('shtext').hidden=false};try{navigator.clipboard.writeText(t).then(()=>{mark([e]);if(quickId===id)quick.textContent='Copied ('+e.plate+') — tap to copy again';draw()},no)}catch{no()}};$('sct').onclick=()=>{const p=picked(),t=textOf(p);
   const no=()=>{shOpen('Text','Press and hold the text to copy it.');$('shtext').value=t;$('shtext').hidden=false};
   try{navigator.clipboard.writeText(t).then(()=>{sel=null;mark(p);toast('Text copied')},no)}catch{no()}};
 
